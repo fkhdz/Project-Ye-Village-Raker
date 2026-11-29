@@ -1,6 +1,9 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 using UnityEngine.Events;
-using UnityEngine.EventSystems;
+using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
@@ -57,9 +60,9 @@ public class ShopManager : MonoBehaviour
     /// </summary>
     public bool IsShopOpen => isShopOpen;
 
-    private Text pointsText;
+    private TextMeshProUGUI pointsText;
     private readonly Button[] itemButtons = new Button[7];
-    private readonly Text[] itemLabels = new Text[7];
+    private readonly TextMeshProUGUI[] itemLabels = new TextMeshProUGUI[7];
 
     private static readonly string[] ItemNames =
     {
@@ -76,7 +79,7 @@ public class ShopManager : MonoBehaviour
 
     private void Start()
     {
-        ResolveGerobakVisual();
+        if (ResolveGerobakVisual() != null && GameSession.HasGerobak) gerobakVisual.SetActive(true);
 
         if (shopUIPanel == null)
         {
@@ -149,7 +152,7 @@ public class ShopManager : MonoBehaviour
 
     private void Update()
     {
-        if (StoryProgress.IsGameplayInputBlocked) return;
+        if (StoryProgress.IsGameplayInputBlocked || PauseMenu.isPaused) return;
 
         if (isShopOpen)
         {
@@ -212,6 +215,7 @@ public class ShopManager : MonoBehaviour
 
         shopUIPanel.SetActive(true);
         isShopOpen = true;
+        if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxCorrect, 0.45f);
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -519,7 +523,7 @@ public class ShopManager : MonoBehaviour
     {
         if (pointsText != null && ScoreManager.instance != null)
         {
-            pointsText.text = "Poin: " + ScoreManager.instance.currentPoin;
+            pointsText.text = "Saldo: " + ScoreManager.instance.currentPoin + " poin";
         }
 
         bool compostBought = ScoreManager.instance != null && ScoreManager.instance.hasCompostMachine;
@@ -541,175 +545,49 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
+        bool affordable = ScoreManager.instance != null && ScoreManager.instance.currentPoin >= ItemPrices[index];
         if (itemButtons[index] != null)
         {
-            itemButtons[index].interactable = !soldOut;
+            itemButtons[index].interactable = !soldOut && affordable;
         }
 
         if (itemLabels[index] != null)
         {
             itemLabels[index].text = soldOut
-                ? ItemNames[index] + " - Sudah dibeli"
-                : ItemNames[index] + " - " + ItemPrices[index] + " Poin";
+                ? "TERBELI"
+                : (affordable ? "BELI  ·  " : "Butuh ") + ItemPrices[index] + " poin";
         }
     }
 
     private void BuildShopUI()
     {
-        GameObject existingCanvas = GameObject.Find("Shop_Canvas");
-        if (existingCanvas != null)
+        Canvas canvas = VillageMenuStyle.CreateOverlayCanvas(transform, "Shop_Canvas", 70);
+        shopUIPanel = VillageMenuStyle.CreateFullScreenOverlay(canvas.transform, "ShopPanel", VillageMenuStyle.BackdropColor);
+        UnityAction[] actions = { BuyKantong, BuyBoots, BuySarungTangan, BuyGerobak, BuyMesinKompos, BuyMesinPress, BuyRenovasiBalaiDesa };
+        int count = 0;
+        for (int i = 0; i < actions.Length; i++) if (IsItemAllowed(i)) count++;
+        Transform card = VillageMenuStyle.CreateFramedCard(shopUIPanel.transform, "ShopCard", new Vector2(800, 220 + 58 * count), true).transform;
+        Vector2 top = new Vector2(.5f, 1f);
+        VillageMenuStyle.CreateTMPText(card, "Title", "TOKO TETUA DESA", 40, TextAlignmentOptions.Center, top,
+            new Vector2(0, -48), new Vector2(720, 58), VillageMenuStyle.TitleGold, FontStyles.Bold);
+        pointsText = VillageMenuStyle.CreateBadge(card, "Saldo", "Saldo: 0 poin", top, new Vector2(0, -102),
+            new Vector2(250, 36)).GetComponentInChildren<TextMeshProUGUI>();
+        int row = 0;
+        for (int i = 0; i < actions.Length; i++)
         {
-            Destroy(existingCanvas);
-        }
-
-        GameObject canvasObj = new GameObject("Shop_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        Canvas canvas = canvasObj.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 50;
-
-        CanvasScaler scaler = canvasObj.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        if (Object.FindFirstObjectByType<EventSystem>() == null)
-        {
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        }
-
-        GameObject panel = new GameObject("ShopPanel", typeof(RectTransform), typeof(Image));
-        panel.transform.SetParent(canvasObj.transform, false);
-
-        RectTransform panelRect = panel.GetComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.anchoredPosition = Vector2.zero;
-        panelRect.sizeDelta = new Vector2(760f, 620f);
-
-        Image panelImage = panel.GetComponent<Image>();
-        panelImage.color = new Color(0.06f, 0.08f, 0.07f, 0.94f);
-
-        Text title = CreateText(panel.transform, "Title", "Toko Tetua Desa", 36, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(700f, 50f));
-        title.color = new Color(1f, 0.9f, 0.6f);
-        title.fontStyle = FontStyle.Bold;
-
-        pointsText = CreateText(panel.transform, "Points", "Poin: 0", 24, TextAnchor.MiddleLeft,
-            new Vector2(0f, 1f), new Vector2(32f, -88f), new Vector2(320f, 36f));
-        pointsText.color = new Color(1f, 0.85f, 0.3f);
-
-        Text hint = CreateText(panel.transform, "Hint", "Klik upgrade untuk membeli (permanen)", 18, TextAnchor.MiddleRight,
-            new Vector2(1f, 1f), new Vector2(-32f, -88f), new Vector2(380f, 36f));
-        hint.color = new Color(0.8f, 0.8f, 0.8f);
-
-        Button closeButton = CreateButton(panel.transform, "CloseButton", "X", 22,
-            new Vector2(1f, 1f), new Vector2(-16f, -16f), new Vector2(44f, 44f));
-        closeButton.onClick.AddListener(CloseShop);
-
-        UnityAction[] buyActions =
-        {
-            BuyKantong,
-            BuyBoots,
-            BuySarungTangan,
-            BuyGerobak,
-            BuyMesinKompos,
-            BuyMesinPress,
-            BuyRenovasiBalaiDesa
-        };
-
-        int visibleCount = 0;
-        for (int i = 0; i < ItemNames.Length; i++)
-        {
-            if (!IsItemAllowed(i))
-            {
-                itemButtons[i] = null;
-                itemLabels[i] = null;
-                continue;
-            }
-
-            Button button = CreateButton(panel.transform, "Item_" + i,
-                ItemNames[i] + " - " + ItemPrices[i] + " Poin", 22,
-                new Vector2(0.5f, 1f), new Vector2(0f, -148f - (visibleCount * 62f)), new Vector2(640f, 52f));
-
-            if (i == 6)
-            {
-                Image image = button.GetComponent<Image>();
-                image.color = new Color(0.5f, 0.36f, 0.1f, 1f);
-            }
-
-            button.onClick.AddListener(buyActions[i]);
+            if (!IsItemAllowed(i)) continue;
+            Button button = VillageMenuStyle.CreateStyledButton(card, "Item_" + i, ItemNames[i], 23, top,
+                new Vector2(0, -159 - 58 * row++), new Vector2(704, 48), VillageMenuStyle.ButtonVariant.Secondary);
+            var label = button.GetComponentInChildren<TextMeshProUGUI>();
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.rectTransform.offsetMax = new Vector2(-205, -4);
+            itemLabels[i] = VillageMenuStyle.CreateBadge(button.transform, "Offer", "BELI", new Vector2(1, .5f),
+                new Vector2(-106, 0), new Vector2(184, 30)).GetComponentInChildren<TextMeshProUGUI>();
             itemButtons[i] = button;
-            itemLabels[i] = button.GetComponentInChildren<Text>();
-            visibleCount++;
+            button.onClick.AddListener(actions[i]);
         }
-
-        // Sesuaikan tinggi panel secara proporsional dengan jumlah item yang aktif
-        float calculatedHeight = Mathf.Clamp(170f + (visibleCount * 64f), 280f, 620f);
-        panelRect.sizeDelta = new Vector2(760f, calculatedHeight);
-
-        shopUIPanel = panel;
-    }
-
-    private static Text CreateText(Transform parent, string name, string content, int fontSize,
-        TextAnchor alignment, Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
-    {
-        GameObject textObj = new GameObject(name, typeof(RectTransform), typeof(Text));
-        textObj.transform.SetParent(parent, false);
-
-        RectTransform rect = textObj.GetComponent<RectTransform>();
-        rect.anchorMin = anchor;
-        rect.anchorMax = anchor;
-        rect.pivot = anchor;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = sizeDelta;
-
-        Text text = textObj.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (text.font == null)
-        {
-            text.font = Font.CreateDynamicFontFromOSFont("Arial", fontSize);
-        }
-
-        text.text = content;
-        text.fontSize = fontSize;
-        text.alignment = alignment;
-        text.color = Color.white;
-
-        Shadow shadow = textObj.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
-        shadow.effectDistance = new Vector2(2f, -2f);
-
-        return text;
-    }
-
-    private static Button CreateButton(Transform parent, string name, string label, int fontSize,
-        Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
-    {
-        GameObject buttonObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        buttonObj.transform.SetParent(parent, false);
-
-        RectTransform rect = buttonObj.GetComponent<RectTransform>();
-        rect.anchorMin = anchor;
-        rect.anchorMax = anchor;
-        rect.pivot = anchor;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = sizeDelta;
-
-        Image image = buttonObj.GetComponent<Image>();
-        image.color = new Color(0.16f, 0.42f, 0.26f, 1f);
-
-        Button button = buttonObj.GetComponent<Button>();
-        button.targetGraphic = image;
-
-        Text text = CreateText(buttonObj.transform, "Label", label, fontSize, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), Vector2.zero, sizeDelta);
-        RectTransform textRect = text.GetComponent<RectTransform>();
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(8f, 0f);
-        textRect.offsetMax = new Vector2(-8f, 0f);
-
-        return button;
+        VillageMenuStyle.CreateStyledButton(card, "CloseButton", "TUTUP  [Esc]", 22, new Vector2(.5f, 0),
+            new Vector2(0, 42), new Vector2(250, 48), VillageMenuStyle.ButtonVariant.Primary).onClick.AddListener(CloseShop);
+        shopUIPanel.SetActive(false);
     }
 }

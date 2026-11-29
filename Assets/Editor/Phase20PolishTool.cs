@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -39,10 +41,10 @@ public static class Phase20PolishTool
         sb.AppendLine("PHASE 20 SCENE DUMP — " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         sb.AppendLine();
 
-        DumpScene(MainMenuPath, sb);
-        DumpScene(Level1Path, sb);
-        DumpScene(Level2Path, sb);
-        DumpScene(Level3Path, sb);
+        WithCleanScenes(() =>
+        {
+            foreach (var path in new[] { MainMenuPath, Level1Path, Level2Path, Level3Path }) DumpScene(path, sb);
+        });
 
         Directory.CreateDirectory("Logs");
         File.WriteAllText(ReportPath, sb.ToString());
@@ -56,11 +58,14 @@ public static class Phase20PolishTool
         sb.AppendLine("PHASE 20 AUDIT — " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         sb.AppendLine();
 
-        AuditMainMenu(sb);
-        AuditLevel1(sb);
-        AuditLevel2(sb);
-        AuditLevel3(sb);
-        AuditBuildSettings(sb);
+        WithCleanScenes(() =>
+        {
+            AuditMainMenu(sb);
+            AuditLevel1(sb);
+            AuditLevel2(sb);
+            AuditLevel3(sb);
+            AuditBuildSettings(sb);
+        });
 
         Directory.CreateDirectory("Logs");
         File.WriteAllText(AuditPath, sb.ToString());
@@ -274,16 +279,17 @@ public static class Phase20PolishTool
         GameManager gm = FindFirstInScene<GameManager>(scene);
         ShopManager shop = FindFirstInScene<ShopManager>(scene);
         TrashSpawner spawner = FindFirstInScene<TrashSpawner>(scene);
-        int tongCount = CountByName(scene, "PF_Tong_");
+        var bins = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TrashBin>()).ToArray();
+        int tongCount = bins.Select(b => b.acceptedTrashTag).Distinct().Count();
 
         Check(sb, "Gate_Zone1_To_Zone2", gate != null, gate != null ? Fmt(gate.position) : "");
         Check(sb, "Exit_To_Zona2", exit != null, exit != null ? Fmt(exit.position) : "");
         Check(sb, "Ground", ground != null, "");
         Check(sb, "InvisibleWalls", walls != null, "");
         Check(sb, "Ground_SafetyCollider", safety != null, "");
-        Check(sb, "3 tong sampah", tongCount >= 3, "count=" + tongCount);
+        Check(sb, "3 tong sampah dengan collider solid", tongCount == 3 && bins.All(b => b.GetComponentsInChildren<Collider>().Any(c => c.enabled && !c.isTrigger)), "kategori=" + string.Join(", ", bins.Select(b => b.acceptedTrashTag)));
         Check(sb, "UIManager target 250", ui != null && ui.targetPoin == 250, ui != null ? ui.targetPoin.ToString() : "null");
-        Check(sb, "GameManager victory hanya Zona 3", gm != null && !gm.allowBalaiDesaVictory, gm != null ? gm.allowBalaiDesaVictory.ToString() : "null");
+        Check(sb, "Victory tidak tersedia di Zona 1", gm == null || !gm.allowBalaiDesaVictory, gm == null ? "tanpa GameManager renovasi" : gm.allowBalaiDesaVictory.ToString());
         Check(sb, "ShopManager sellRenovasi=false", shop != null && !shop.sellRenovasi, shop != null ? shop.sellRenovasi.ToString() : "null");
         Check(sb, "TrashSpawner ada", spawner != null, spawner != null ? ("z1=" + spawner.zona1Target) : "");
         sb.AppendLine();
@@ -332,7 +338,8 @@ public static class Phase20PolishTool
         Transform megah = FindByName(scene, "BalaiDesa_Megah");
         GameManager gm = FindFirstInScene<GameManager>(scene);
         TrashSpawner spawner = FindFirstInScene<TrashSpawner>(scene);
-        int tumpukan = CountByNamePrefix(scene, "TumpukanSampah");
+        Transform pile = FindByName(scene, "TumpukanSampah");
+        int tumpukan = pile != null ? pile.GetComponentsInChildren<TrashItem>().Length : 0;
         int spawnCount = (spawner != null && spawner.zona3SpawnPoints != null) ? spawner.zona3SpawnPoints.Length : 0;
 
         Check(sb, "PF_TetuaDesa di (6.8, 0, -6.5)", tetua != null && Vector3.Distance(tetua.position, new Vector3(6.8f, 0f, -6.5f)) < 0.3f,
@@ -370,15 +377,141 @@ public static class Phase20PolishTool
         sb.AppendLine();
     }
 
-    private static int CountByName(Scene scene, string exactName)
+    private static void WithCleanScenes(Action action)
     {
-        int count = 0;
-        Transform[] all = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < all.Length; i++)
+        if (EditorApplication.isPlaying || Enumerable.Range(0, SceneManager.sceneCount).Any(i => SceneManager.GetSceneAt(i).isDirty))
+            throw new InvalidOperationException("Simpan scene dan keluar dari Play Mode sebelum polish.");
+        var setup = EditorSceneManager.GetSceneManagerSetup();
+        try { action(); }
+        finally { EditorSceneManager.RestoreSceneManagerSetup(setup); }
+    }
+
+    [MenuItem("YeVillage/20 - Apply Final Polish")]
+    public static void ApplyFinalPolish()
+    {
+        WithCleanScenes(() =>
         {
-            if (all[i] != null && all[i].gameObject.scene == scene && all[i].name == exactName) count++;
+            Scene scene = EditorSceneManager.OpenScene(MainMenuPath);
+            if (FindFirstInScene<AudioManager>(scene) == null)
+            {
+                PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Shared/PF_AudioManager.prefab"), scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            scene = EditorSceneManager.OpenScene(Level1Path);
+            var bins = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TrashBin>()).ToArray();
+            if (!bins.Any(b => b.acceptedTrashTag == "B3"))
+            {
+                Transform yellow = bins.Single(b => b.acceptedTrashTag == "Anorganik").transform;
+                Transform green = bins.Single(b => b.acceptedTrashTag == "Organik").transform;
+                var red = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Shared/PF_Tong_Merah.prefab"), yellow.parent);
+                red.name = "Bin_Red";
+                red.transform.SetPositionAndRotation(yellow.position + (yellow.position - green.position), yellow.rotation);
+                red.transform.localScale = yellow.localScale;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(red);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(red.transform);
+                EditorSceneManager.SaveScene(scene);
+            }
+            scene = EditorSceneManager.OpenScene(Level2Path);
+            Transform env = FindByName(scene, "Environment_Expanded_P15");
+            Transform grove = env.Find("North_Grove_P20");
+            bool added = false;
+            if (grove == null) { grove = new GameObject("North_Grove_P20").transform; grove.SetParent(env, false); }
+            var points = FindFirstInScene<TrashSpawner>(scene).zona2SpawnPoints;
+            // Silhouettes at the edges frame the gate; the middle path stays clear.
+            string models = "Assets/ThirdParty/KenneyNatureKit/Models/";
+            string props = "Assets/ThirdParty/Quaternius/Environment/MedievalVillage/Props/";
+            string mats = "Assets/Materials/Zona2_Environment/Mat_Zona2_";
+            void Place(string name, string model, string surface, float x, float z, float height, float yaw)
+            {
+                if (grove.Find(name) != null) return;
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(model + ".fbx");
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(mats + surface + ".mat");
+                if (!asset || !mat) throw new InvalidOperationException("Aset dekorasi hilang: " + model + " / " + surface);
+                var obj = (GameObject)PrefabUtility.InstantiatePrefab(asset, grove);
+                added = true;
+                obj.name = name;
+                obj.transform.position = new Vector3(x, 0, z);
+                obj.transform.rotation = Quaternion.Euler(0, yaw, 0) * asset.transform.rotation;
+                var renderers = obj.GetComponentsInChildren<Renderer>();
+                Bounds BoundsOf() => renderers.Skip(1).Aggregate(renderers[0].bounds, (b, r) => { b.Encapsulate(r.bounds); return b; });
+                obj.transform.localScale *= height / BoundsOf().size.y;
+                obj.transform.position -= Vector3.up * BoundsOf().min.y;
+                foreach (Renderer r in renderers)
+                {
+                    var slots = r.sharedMaterials;
+                    for (int i = 0; i < slots.Length; i++)
+                        slots[i] = model.Contains("tree_") && slots[i] && slots[i].name.IndexOf("wood", StringComparison.OrdinalIgnoreCase) >= 0
+                            ? AssetDatabase.LoadAssetAtPath<Material>(mats + "WoodDark.mat") : mat;
+                    r.sharedMaterials = slots;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+                }
+                Bounds footprint = BoundsOf();
+                foreach (Transform point in points)
+                {
+                    Vector3 p = point.position; p.y = footprint.center.y;
+                    if (footprint.SqrDistance(p) < 4f) throw new InvalidOperationException(name + " terlalu dekat " + point.name);
+                }
+                PrefabUtility.RecordPrefabInstancePropertyModifications(obj);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(obj.transform);
+            }
+            Place("Oak_West", models+"tree_oak", "GrassDeep", -29, 32, 4.3f, 20);
+            Place("Bush_West", models+"plant_bush", "GrassOlive", -27, 33, .95f, 24);
+            Place("Stone_West", models+"rock_largeC", "RiverRockLight", -26, 31, .62f, 40);
+            Place("Oak_East", models+"tree_default", "GrassDeep", 29, 37, 4.8f, 45);
+            Place("Bush_East", models+"plant_bushSmall", "GrassOlive", 27, 36, .8f, 61);
+            Place("Stone_East", models+"rock_largeA", "RiverRock", 28, 39, .75f, 10);
+            Place("Bench_Overlook", props+"Bench_1", "WoodDark", -14, 44, 1.05f, 55);
+            Place("Gate_Signpost", models+"sign", "WoodLight", 6.5f, 45, 1.85f, 10);
+            if (added) { EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); }
+            AddPlazaReservePoints(EditorSceneManager.OpenScene(Level3Path));
+        });
+    }
+
+    private static void AddPlazaReservePoints(Scene scene)
+    {
+        var sp = FindFirstInScene<TrashSpawner>(scene);
+        var points = sp.zona3SpawnPoints.ToList();
+        const string groupName = "Plaza_Vergettes_P20";
+        Transform group = sp.transform.parent.Find(groupName);
+        if (!group) { group = new GameObject(groupName).transform; group.SetParent(sp.transform.parent, false); }
+        if (group.childCount >= 12) return;
+        var keepout = points.Concat(scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+            .Where(t => t.GetComponent<TrashBin>() || t.GetComponent<ShopManager>() || t.GetComponent<PlayerController>() ||
+                        t.GetComponent<ZoneExitMarker>() || t.GetComponent<TrashItem>() || t.name.StartsWith("PF_Mesin_")))
+            .Select(t => new Vector2(t.position.x, t.position.z)).ToList();
+        int ground = 1 << LayerMask.NameToLayer("Ground");
+        Physics.SyncTransforms();
+        foreach (int z in new[] {-12, -5, 2, 9, 16}) foreach (int x in new[] {-12, 12, -17, 17, -6, 6})
+        {
+            if (group.childCount == 12) break;
+            var xz = new Vector2(x,z);
+            if (keepout.Any(p => (p-xz).sqrMagnitude < 12.25f)) continue;
+            if (!Physics.Raycast(new Vector3(x,3,z), Vector3.down, out var floor, 5, ground, QueryTriggerInteraction.Ignore)) continue;
+            if (Physics.CheckSphere(floor.point+Vector3.up*.75f, .68f, ~(ground | (1<<2)), QueryTriggerInteraction.Ignore)) continue;
+            var point = new GameObject($"SP20_Plaza_{group.childCount+1:00}").transform;
+            point.SetParent(group,false); point.position = floor.point;
+            keepout.Add(xz); points.Add(point);
         }
-        return count;
+        if (group.childCount < 12) throw new InvalidOperationException("Tidak cukup area lapang untuk kuota plaza.");
+        sp.zona3SpawnPoints = points.ToArray(); EditorUtility.SetDirty(sp);
+        EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
+    }
+
+    [MenuItem("YeVillage/20 - Build Windows x64")]
+    public static void BuildWindows()
+    {
+        var expected = new[] { MainMenuPath, Level1Path, Level2Path, Level3Path };
+        if (!EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).SequenceEqual(expected))
+            throw new InvalidOperationException("Build Settings tidak cocok dengan rute empat scene.");
+        const string path = "Builds/Windows/YeVillageRaker.exe";
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        var report = BuildPipeline.BuildPlayer(expected, path, BuildTarget.StandaloneWindows64, BuildOptions.StrictMode);
+        var s = report.summary;
+        string result = $"{s.result} | {s.platform} | errors={s.totalErrors} warnings={s.totalWarnings} | {s.totalTime} | {s.totalSize} bytes | {path}";
+        Directory.CreateDirectory("Logs");
+        File.WriteAllText("Logs/Phase20WindowsBuild.txt", result + Environment.NewLine);
+        if (s.result != BuildResult.Succeeded || s.totalErrors != 0 || !File.Exists(path)) throw new InvalidOperationException(result);
+        Debug.Log("[Phase20] " + result);
     }
 
     private static int CountByNamePrefix(Scene scene, string prefix)

@@ -55,6 +55,21 @@ public static class VillageMenuStyle
         return font != null ? font : TMP_Settings.defaultFontAsset;
     }
 
+    public static Canvas CreateOverlayCanvas(Transform owner, string name, int order)
+    {
+        EnsureEventSystem();
+        var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        go.transform.SetParent(owner, false);
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = order;
+        var scaler = go.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        return canvas;
+    }
+
     public static GameObject CreateFullScreenOverlay(Transform parent, string name, Color color)
     {
         GameObject panel = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -188,11 +203,15 @@ public static class VillageMenuStyle
 
         tmp.text = content;
         tmp.fontSize = fontSize;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMax = fontSize;
+        tmp.fontSizeMin = fontSize * 0.72f;
         tmp.fontStyle = fontStyle;
         tmp.alignment = alignment;
         tmp.color = color;
         tmp.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-        tmp.overflowMode = wrap ? TextOverflowModes.Overflow : TextOverflowModes.Ellipsis;
+        // Fixed labels already shrink to fit. Truncate avoids requiring an ellipsis glyph in the player atlas.
+        tmp.overflowMode = wrap ? TextOverflowModes.Overflow : TextOverflowModes.Truncate;
         tmp.outlineWidth = 0.08f;
         tmp.outlineColor = TextOutlineColor;
         tmp.raycastTarget = false;

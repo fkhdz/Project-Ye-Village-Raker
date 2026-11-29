@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Pusat kontrol seluruh audio game (sesuai dokumen 08).
@@ -36,6 +37,9 @@ public class AudioManager : MonoBehaviour
         }
 
         Instance = this;
+        transform.SetParent(null, true);
+        DontDestroyOnLoad(gameObject);
+        SceneManager.sceneLoaded += OnSceneLoaded;
 
         // Pastikan kedua AudioSource tersedia.
         if (bgmSource == null)
@@ -90,14 +94,31 @@ public class AudioManager : MonoBehaviour
     /// <summary>
     /// Memutar efek suara sekali tanpa memotong SFX lain (overlap).
     /// </summary>
-    public void PlaySFX(AudioClip clip)
+    public void PlaySFX(AudioClip clip) => PlaySFX(clip, 1f);
+
+    public void PlaySFX(AudioClip clip, float volumeScale)
     {
         if (clip == null || sfxSource == null)
         {
             return;
         }
 
-        sfxSource.PlayOneShot(clip);
+        sfxSource.PlayOneShot(clip, volumeScale);
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (!victoryMusicActive || mode != LoadSceneMode.Single) return;
+        victoryMusicActive = false;
+        bgmSource.loop = true;
+        bgmSource.clip = bgmGameplay;
+        if (bgmGameplay != null) bgmSource.Play();
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (Instance == this) Instance = null;
     }
 
     /// <summary>

@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
@@ -96,7 +99,7 @@ public class ZoneExitMarker : MonoBehaviour
     {
         if (loadOnEnter || !isPlayerInside) return;
         if (!HasZoneAccess()) return;
-        if (StoryProgress.IsGameplayInputBlocked) return;
+        if (Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked) return;
 
         if (Input.GetKeyDown(KeyCode.E))
         {

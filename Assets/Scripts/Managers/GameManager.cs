@@ -1,6 +1,6 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using TMPro;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -34,7 +34,7 @@ public class GameManager : MonoBehaviour
     public bool allowBalaiDesaVictory = true;
 
     private bool victoryTriggered;
-    private Text victoryStatsText;
+    private TextMeshProUGUI victoryStatsText;
 
     /// <summary>
     /// True jika victory sudah dipicu. Dipakai PauseMenu (Fase 9) agar tidak ikut memproses ESC.
@@ -308,215 +308,38 @@ public class GameManager : MonoBehaviour
 
     private void UpdateVictoryStats()
     {
-        if (victoryStatsText == null && victoryPanelUI != null)
-        {
-            Text[] texts = victoryPanelUI.GetComponentsInChildren<Text>(true);
-            for (int i = 0; i < texts.Length; i++)
-            {
-                if (texts[i].name == "VictoryStats")
-                {
-                    victoryStatsText = texts[i];
-                    break;
-                }
-            }
-        }
-
-        if (victoryStatsText == null)
-        {
-            return;
-        }
-
-        int poin = ScoreManager.instance != null ? ScoreManager.instance.currentPoin : 0;
-        victoryStatsText.text = "Sisa Poin Akhir: " + poin + " Poin";
+        if (victoryStatsText != null)
+            victoryStatsText.text = "Sisa poin: " + (ScoreManager.instance != null ? ScoreManager.instance.currentPoin : 0);
     }
 
-    /// <summary>
-    /// Panel victory runtime murni UnityEngine.UI (tanpa TextMeshPro).
-    /// </summary>
     private GameObject BuildDefaultVictoryPanel()
     {
-        if (Object.FindFirstObjectByType<EventSystem>() == null)
-        {
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        }
-
-        GameObject canvasObj = new GameObject("Victory_Canvas",
-            typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        Canvas canvas = canvasObj.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 200;
-
-        CanvasScaler scaler = canvasObj.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-
-        GameObject backdrop = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
-        backdrop.transform.SetParent(canvasObj.transform, false);
-        RectTransform backdropRect = backdrop.GetComponent<RectTransform>();
-        backdropRect.anchorMin = Vector2.zero;
-        backdropRect.anchorMax = Vector2.one;
-        backdropRect.offsetMin = Vector2.zero;
-        backdropRect.offsetMax = Vector2.zero;
-        Image backdropImage = backdrop.GetComponent<Image>();
-        backdropImage.color = new Color(8f / 255f, 12f / 255f, 18f / 255f, 0.78f);
-        backdropImage.raycastTarget = true;
-
-        GameObject card = new GameObject("VictoryCard",
-            typeof(RectTransform), typeof(Image), typeof(Outline));
-        card.transform.SetParent(canvasObj.transform, false);
-        RectTransform cardRect = card.GetComponent<RectTransform>();
-        cardRect.anchorMin = new Vector2(0.5f, 0.5f);
-        cardRect.anchorMax = new Vector2(0.5f, 0.5f);
-        cardRect.pivot = new Vector2(0.5f, 0.5f);
-        cardRect.anchoredPosition = Vector2.zero;
-        cardRect.sizeDelta = new Vector2(680f, 440f);
-
-        Image cardImage = card.GetComponent<Image>();
-        Color cardColor = HexColor("#101824");
-        cardColor.a = 0.96f;
-        cardImage.color = cardColor;
-
-        Outline cardOutline = card.GetComponent<Outline>();
-        cardOutline.effectColor = HexColor("#FFD54F");
-        cardOutline.effectDistance = new Vector2(3f, -3f);
-
-        CreateVictoryText(card.transform, "VictoryHeader", "RENOVASI BERHASIL!",
-            38, FontStyle.Bold, HexColor("#FFD54F"), TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(620f, 50f));
-
-        CreateVictoryText(card.transform, "VictorySubtitle", "Balai Desa Kembali Megah & Desa Bersih!",
-            24, FontStyle.Bold, HexColor("#81C784"), TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(620f, 36f));
-
-        CreateVictoryText(card.transform, "VictoryDescription",
-            "Selamat, Pak Kades! Pengelolaan sampah Organik, Anorganik, dan B3 telah mewujudkan desa yang bersih dan berkelanjutan (SDGs 6, 11, 12).",
-            20, FontStyle.Normal, HexColor("#E2E8F0"), TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0f, -122f), new Vector2(600f, 100f), true);
-
-        victoryStatsText = CreateVictoryText(card.transform, "VictoryStats",
-            "Sisa Poin Akhir: 0 Poin",
-            22, FontStyle.Bold, HexColor("#FFF59D"), TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0f, -234f), new Vector2(620f, 34f));
-
-        Button restartButton = CreateVictoryButton(card.transform, "RestartButton", "MAIN LAGI",
-            HexColor("#2E7D32"), new Vector2(-128f, 36f));
-        restartButton.onClick.AddListener(RestartGame);
-
-        Button menuButton = CreateVictoryButton(card.transform, "MainMenuButton", "MENU UTAMA",
-            HexColor("#334155"), new Vector2(128f, 36f));
-        menuButton.onClick.AddListener(ReturnToMainMenu);
-
-        return canvasObj;
+        Canvas canvas = VillageMenuStyle.CreateOverlayCanvas(transform, "Victory_Canvas", 200);
+        var overlay = VillageMenuStyle.CreateFullScreenOverlay(canvas.transform, "VictoryPanel", VillageMenuStyle.BackdropColor);
+        Transform card = VillageMenuStyle.CreateFramedCard(overlay.transform, "VictoryCard", new Vector2(780, 430), true).transform;
+        Vector2 top = new Vector2(.5f, 1f);
+        VillageMenuStyle.CreateBadge(card, "Milestone", "ZONA 3  ·  BALAI DESA", top, new Vector2(0, -46), new Vector2(264, 36));
+        VillageMenuStyle.CreateTMPText(card, "VictoryHeader", "RENOVASI BERHASIL!", 42, TextAlignmentOptions.Center,
+            top, new Vector2(0, -108), new Vector2(700, 64), VillageMenuStyle.TitleGold, FontStyles.Bold);
+        VillageMenuStyle.CreateGoldDivider(card, "Divider", top, new Vector2(0, -156), 450);
+        VillageMenuStyle.CreateTMPText(card, "Achievement", "Tiga zona terhubung kembali. Hasil pemilahan sampah membiayai renovasi Balai Desa.",
+            26, TextAlignmentOptions.Center, top, new Vector2(0, -215), new Vector2(640, 96), VillageMenuStyle.CreamText, wrap: true);
+        victoryStatsText = VillageMenuStyle.CreateTMPText(card, "VictoryStats", "", 23, TextAlignmentOptions.Center,
+            top, new Vector2(0, -294), new Vector2(630, 40), VillageMenuStyle.TitleGold);
+        Vector2 bottom = new Vector2(.5f, 0);
+        VillageMenuStyle.CreateStyledButton(card, "RestartButton", "MAIN LAGI", 23, bottom, new Vector2(-142, 60),
+            new Vector2(252, 58), VillageMenuStyle.ButtonVariant.Primary).onClick.AddListener(RestartGame);
+        VillageMenuStyle.CreateStyledButton(card, "MainMenuButton", "MENU UTAMA", 23, bottom, new Vector2(142, 60),
+            new Vector2(252, 58), VillageMenuStyle.ButtonVariant.Secondary).onClick.AddListener(ReturnToMainMenu);
+        return overlay;
     }
 
-    private Button CreateVictoryButton(Transform parent, string name, string label, Color bgColor,
-        Vector2 anchoredPosition)
-    {
-        GameObject buttonObj = new GameObject(name,
-            typeof(RectTransform), typeof(Image), typeof(Button));
-        buttonObj.transform.SetParent(parent, false);
-
-        RectTransform rect = buttonObj.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0f);
-        rect.anchorMax = new Vector2(0.5f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = new Vector2(240f, 58f);
-
-        Image image = buttonObj.GetComponent<Image>();
-        image.color = bgColor;
-
-        Button button = buttonObj.GetComponent<Button>();
-        button.targetGraphic = image;
-
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f, 1f);
-        colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-        colors.selectedColor = Color.white;
-        button.colors = colors;
-
-        Text labelText = CreateVictoryText(buttonObj.transform, "Label", label,
-            22, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220f, 46f));
-
-        RectTransform labelRect = labelText.rectTransform;
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = new Vector2(8f, 4f);
-        labelRect.offsetMax = new Vector2(-8f, -4f);
-
-        return button;
-    }
-
-    private void RestartGame()
-    {
-        Time.timeScale = 1f;
-        PauseMenu.isPaused = false;
-        Scene active = SceneManager.GetActiveScene();
-        if (active.name == "Level1_Zona1_Pinggiran")
-        {
-            GameSession.ResetSession();
-        }
-        SceneManager.LoadScene(active.buildIndex);
-    }
+    private void RestartGame() => GameSession.StartNewGame();
 
     private void ReturnToMainMenu()
     {
         Time.timeScale = 1f;
         PauseMenu.isPaused = false;
-        GameSession.ResetSession();
-        StoryProgress.ResetAll();
-        SceneManager.LoadScene(0);
-    }
-
-    private static Text CreateVictoryText(Transform parent, string name, string content,
-        int fontSize, FontStyle fontStyle, Color color, TextAnchor alignment,
-        Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta, bool wrap = false)
-    {
-        GameObject textObj = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Shadow));
-        textObj.transform.SetParent(parent, false);
-
-        RectTransform rect = textObj.GetComponent<RectTransform>();
-        rect.anchorMin = anchor;
-        rect.anchorMax = anchor;
-        rect.pivot = anchor;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = sizeDelta;
-
-        Text text = textObj.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (text.font == null)
-        {
-            text.font = Font.CreateDynamicFontFromOSFont("Arial", fontSize);
-        }
-
-        text.text = content;
-        text.fontSize = fontSize;
-        text.fontStyle = fontStyle;
-        text.alignment = alignment;
-        text.color = color;
-        text.horizontalOverflow = wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
-        text.raycastTarget = false;
-
-        Shadow shadow = textObj.GetComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
-        shadow.effectDistance = new Vector2(1.5f, -1.5f);
-
-        return text;
-    }
-
-    private static Color HexColor(string hex)
-    {
-        Color color;
-        if (ColorUtility.TryParseHtmlString(hex, out color))
-        {
-            return color;
-        }
-
-        return Color.white;
+        SceneManager.LoadScene("MainMenu");
     }
 }

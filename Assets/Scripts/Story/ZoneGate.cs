@@ -1,4 +1,7 @@
 using System.Collections;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -76,7 +79,7 @@ public class ZoneGate : MonoBehaviour
         if (!playerInside || IsUnlocked() || isTransitioning) return;
         UpdatePrompt();
 
-        if (StoryProgress.IsGameplayInputBlocked) return;
+        if (Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked) return;
         if (Input.GetKeyDown(KeyCode.E)) TryBuy();
     }
 

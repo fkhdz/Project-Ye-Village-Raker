@@ -52,8 +52,11 @@ public class ThirdPersonCamera : MonoBehaviour
         currentCollisionDistance = distance;
 
         // Kunci kursor saat bermain agar mouse bisa memutar kamera.
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        if (!StoryProgress.IsGameplayInputBlocked && Time.timeScale > 0f)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
     private void LateUpdate()
@@ -64,7 +67,7 @@ public class ThirdPersonCamera : MonoBehaviour
         }
 
         // Jangan putar kamera saat game dijeda (menu pause/toko).
-        if (PauseMenu.isPaused || Time.timeScale == 0f)
+        if (PauseMenu.isPaused || Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked)
         {
             return;
         }

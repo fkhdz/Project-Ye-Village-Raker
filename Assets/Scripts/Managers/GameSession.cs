@@ -22,6 +22,7 @@ public static class GameSession
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Initialize()
     {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -146,5 +147,15 @@ public static class GameSession
         HasGerobak = false;
 
         Debug.Log("[GameSession] Sesi di-reset ke nilai default.");
+    }
+
+    public static void StartNewGame(string firstScene = "Level1_Zona1_Pinggiran")
+    {
+        ResetSession();
+        StoryProgress.ResetAll();
+        StoryProgress.openingRequested = true;
+        Time.timeScale = 1f;
+        PauseMenu.isPaused = false;
+        SceneManager.LoadScene(firstScene, LoadSceneMode.Single);
     }
 }

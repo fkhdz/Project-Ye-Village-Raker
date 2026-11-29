@@ -1,4 +1,7 @@
 using TMPro;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -103,14 +106,7 @@ public class PauseMenu : MonoBehaviour
 
     public void RestartGame()
     {
-        Time.timeScale = 1f;
-        isPaused = false;
-        Scene active = SceneManager.GetActiveScene();
-        if (active.name == "Level1_Zona1_Pinggiran")
-        {
-            GameSession.ResetSession();
-        }
-        SceneManager.LoadScene(active.buildIndex);
+        GameSession.StartNewGame();
     }
 
     public void LoadMainMenu()

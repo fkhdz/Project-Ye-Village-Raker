@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 
 /// <summary>
 /// Interaksi tong sampah (sesuai dokumen 04).
@@ -70,7 +73,7 @@ public class TrashBin : MonoBehaviour
 
     private void Update()
     {
-        if (StoryProgress.IsGameplayInputBlocked) return;
+        if (Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked) return;
 
         if (!isPlayerInRange || !Input.GetKeyDown(KeyCode.E))
         {

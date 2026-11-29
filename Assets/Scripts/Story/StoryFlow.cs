@@ -1,4 +1,7 @@
 using System.Collections;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -175,80 +178,17 @@ public class StoryFlow : MonoBehaviour
     private void EnsureTutorialUI()
     {
         if (tutorialRoot != null) return;
-
-        GameObject canvasObject = new GameObject("Tutorial_Canvas", typeof(RectTransform), typeof(Canvas),
-            typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvasObject.transform.SetParent(transform, false);
-        Canvas canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 280;
-        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-        tutorialRoot = canvasObject;
-
-        GameObject dim = CreateRect("Dim", tutorialRoot.transform, Vector2.zero, Vector2.one,
-            Vector2.zero, Vector2.zero);
-        Image dimImage = dim.AddComponent<Image>();
-        dimImage.color = new Color(0.01f, 0.03f, 0.05f, 0.78f);
-        dimImage.raycastTarget = true;
-
-        GameObject box = CreateRect("TutorialBox", tutorialRoot.transform, new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 520f));
-        Image boxImage = box.AddComponent<Image>();
-        boxImage.color = new Color(0.05f, 0.1f, 0.13f, 0.98f);
-        boxImage.raycastTarget = true;
-
-        TMP_FontAsset font = dialogueManager != null ? dialogueManager.fontAsset : null;
-        TextMeshProUGUI title = CreateText("Title", box.transform, 42f, TextAlignmentOptions.Center,
-            new Color(1f, 0.85f, 0.45f), FontStyles.Bold, new Vector2(0f, 180f), new Vector2(960f, 70f), font);
-        title.text = "PETUNJUK ZONA 1";
-
-        TextMeshProUGUI body = CreateText("Body", box.transform, 34f, TextAlignmentOptions.Center,
-            new Color(0.93f, 0.96f, 0.92f), FontStyles.Normal, new Vector2(0f, 0f), new Vector2(980f, 280f), font);
-        body.text = "W A S D  = bergerak\nE  = ambil / buang sampah\nGerakkan mouse = mengatur kamera\n\nSelesaikan tutorial, lalu temui Tetua Desa.";
-        body.textWrappingMode = TextWrappingModes.Normal;
-
-        TextMeshProUGUI footer = CreateText("Footer", box.transform, 26f, TextAlignmentOptions.Center,
-            new Color(1f, 0.8f, 0.42f), FontStyles.Bold, new Vector2(0f, -195f), new Vector2(900f, 50f), font);
-        footer.text = "[Spasi / Klik] Mengerti";
-
+        Canvas canvas = VillageMenuStyle.CreateOverlayCanvas(transform, "Tutorial_Canvas", 280);
+        tutorialRoot = VillageMenuStyle.CreateFullScreenOverlay(canvas.transform, "TutorialOverlay", VillageMenuStyle.BackdropColor);
+        Transform card = VillageMenuStyle.CreateFramedCard(tutorialRoot.transform, "TutorialBox", new Vector2(860, 440), true).transform;
+        Vector2 top = new Vector2(.5f, 1);
+        VillageMenuStyle.CreateTMPText(card, "Title", "PETUNJUK ZONA 1", 40, TextAlignmentOptions.Center, top,
+            new Vector2(0, -60), new Vector2(770, 62), VillageMenuStyle.TitleGold, FontStyles.Bold);
+        VillageMenuStyle.CreateGoldDivider(card, "Divider", top, new Vector2(0, -111), 490);
+        VillageMenuStyle.CreateTMPText(card, "Body", "W A S D  = bergerak\nE  = ambil / buang sampah\nGerakkan mouse = mengatur kamera\n\nSelesaikan tutorial, lalu temui Tetua Desa.",
+            27, TextAlignmentOptions.Center, top, new Vector2(0, -224), new Vector2(780, 210), VillageMenuStyle.CreamText, wrap: true);
+        VillageMenuStyle.CreateBadge(card, "Continue", "[Spasi / Klik] Mengerti", new Vector2(.5f, 0),
+            new Vector2(0, 52), new Vector2(280, 44));
         tutorialRoot.SetActive(false);
-    }
-
-    private static GameObject CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax,
-        Vector2 anchoredPosition, Vector2 size)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        RectTransform rect = go.GetComponent<RectTransform>();
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = size;
-        return go;
-    }
-
-    private static TextMeshProUGUI CreateText(string name, Transform parent, float size, TextAlignmentOptions alignment,
-        Color color, FontStyles style, Vector2 anchoredPosition, Vector2 rectSize, TMP_FontAsset font)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        RectTransform rect = go.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = rectSize;
-
-        TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
-        if (font != null) text.font = font;
-        text.fontSize = size;
-        text.alignment = alignment;
-        text.color = color;
-        text.fontStyle = style;
-        text.raycastTarget = false;
-        return text;
     }
 }

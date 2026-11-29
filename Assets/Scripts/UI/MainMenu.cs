@@ -40,8 +40,6 @@ public class MainMenu : MonoBehaviour
         PauseMenu.isPaused = false;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        StoryProgress.Reset();
-        StoryProgress.openingRequested = true;
 
         string targetScene = ResolveGameplaySceneName();
 
@@ -52,7 +50,7 @@ public class MainMenu : MonoBehaviour
         }
 
         Debug.Log("[MainMenu] Memuat scene gameplay: " + targetScene);
-        SceneManager.LoadScene(targetScene, LoadSceneMode.Single);
+        GameSession.StartNewGame(targetScene);
     }
 
     private string ResolveGameplaySceneName()

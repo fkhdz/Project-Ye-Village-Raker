@@ -975,6 +975,20 @@ public class TrashSpawner : MonoBehaviour
     {
         string key = string.IsNullOrEmpty(category) ? "" : category.Trim().ToLowerInvariant();
 
+        if (mode == SpawnerMode.AreaVolume)
+        {
+            List<TrashData> data = key == "anorganik" ? inorganicPool : key == "b3" ? b3Pool : organicPool;
+            if (data != null && data.Count > 0)
+            {
+                int start = Random.Range(0, data.Count);
+                for (int i = 0; i < data.Count; i++)
+                {
+                    TrashData entry = data[(start + i) % data.Count];
+                    if (entry != null && entry.prefab != null) return entry.prefab;
+                }
+            }
+        }
+
         GameObject[] pool = null;
         GameObject legacy = null;
 
@@ -1031,6 +1045,7 @@ public class TrashSpawner : MonoBehaviour
 
     public bool HasAnyPrefab()
     {
+        if (mode == SpawnerMode.AreaVolume && (HasData(organicPool) || HasData(inorganicPool) || HasData(b3Pool))) return true;
         return PickRandomNonNull(organicPrefabs) != null ||
                PickRandomNonNull(anorganicPrefabs) != null ||
                PickRandomNonNull(b3Prefabs) != null ||
@@ -1039,6 +1054,8 @@ public class TrashSpawner : MonoBehaviour
                b3Prefab != null ||
                PickRandomNonNull(trashPrefabs) != null;
     }
+
+    private static bool HasData(List<TrashData> pool) => pool != null && pool.Exists(d => d != null && d.prefab != null);
 
     private static GameObject PickRandomNonNull(GameObject[] pool)
     {

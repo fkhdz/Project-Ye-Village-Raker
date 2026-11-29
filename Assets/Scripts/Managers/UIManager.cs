@@ -127,6 +127,11 @@ public class UIManager : MonoBehaviour
 
     private void Update()
     {
+        bool modal = StoryProgress.IsGameplayInputBlocked || PauseMenu.isPaused
+            || (shopManagerRef != null && shopManagerRef.IsShopOpen)
+            || (GameManager.instance != null && GameManager.instance.IsVictory);
+        if (runtimeCanvas != null) runtimeCanvas.enabled = !modal;
+        if (modal) return;
         UpdateHUD();
         UpdatePromptVisibility();
     }
@@ -258,14 +263,16 @@ public class UIManager : MonoBehaviour
             StopCoroutine(toastCoroutine);
 
         toastText.text = message;
-        toastText.color = color;
+        toastText.color = Color.Lerp(color, Color.white, 0.5f);
 
         // Modul 14: panel toast minimum 520x54, melebar otomatis untuk pesan panjang.
         RectTransform toastRect = toastPanel.GetComponent<RectTransform>();
         if (toastRect != null)
         {
-            float width = Mathf.Max(520f, toastText.preferredWidth + 56f);
+            float available = ((RectTransform)runtimeCanvas.transform).rect.width - 48f;
+            float width = Mathf.Min(Mathf.Max(520f, toastText.preferredWidth + 56f), available);
             toastRect.sizeDelta = new Vector2(width, 54f);
+            toastRect.sizeDelta = new Vector2(width, Mathf.Max(54f, toastText.preferredHeight + 18f));
         }
 
         if (toastOutline != null)
@@ -349,10 +356,10 @@ public class UIManager : MonoBehaviour
         hudRect.sizeDelta = new Vector2(390f, HudPanelHeight);
 
         Image hudBg = hudPanel.GetComponent<Image>();
-        hudBg.color = new Color(0.06f, 0.09f, 0.13f, 0.84f);
+        hudBg.color = VillageMenuStyle.InnerCardColor;
 
         Outline hudOutline = hudPanel.GetComponent<Outline>();
-        hudOutline.effectColor = new Color(1f, 1f, 1f, 0.18f);
+        hudOutline.effectColor = VillageMenuStyle.GoldAccent;
         hudOutline.effectDistance = new Vector2(2f, -2f);
 
         // Poin text
@@ -659,10 +666,10 @@ public class UIManager : MonoBehaviour
         toastPanel = new GameObject("Toast_Panel", typeof(RectTransform), typeof(CanvasGroup));
         toastPanel.transform.SetParent(runtimeCanvas.transform, false);
         RectTransform tRect = toastPanel.GetComponent<RectTransform>();
-        tRect.anchorMin = new Vector2(0.5f, 1f);
-        tRect.anchorMax = new Vector2(0.5f, 1f);
-        tRect.pivot = new Vector2(0.5f, 1f);
-        tRect.anchoredPosition = new Vector2(0f, -42f);
+        tRect.anchorMin = new Vector2(0.5f, 0f);
+        tRect.anchorMax = tRect.anchorMin;
+        tRect.pivot = tRect.anchorMin;
+        tRect.anchoredPosition = new Vector2(0f, 40f);
         tRect.sizeDelta = new Vector2(520f, 54f);
 
         toastCanvasGroup = toastPanel.GetComponent<CanvasGroup>();
@@ -687,6 +694,11 @@ public class UIManager : MonoBehaviour
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(464f, 30f), 24, TextAnchor.MiddleCenter);
         toastText.color = Color.white;
         toastText.fontStyle = FontStyle.Bold;
+        toastText.rectTransform.anchorMin = Vector2.zero;
+        toastText.rectTransform.anchorMax = Vector2.one;
+        toastText.rectTransform.offsetMin = new Vector2(20f, 6f);
+        toastText.rectTransform.offsetMax = new Vector2(-20f, -6f);
+        toastText.horizontalOverflow = HorizontalWrapMode.Wrap;
         toastText.verticalOverflow = VerticalWrapMode.Overflow;
 
         toastPanel.SetActive(false);

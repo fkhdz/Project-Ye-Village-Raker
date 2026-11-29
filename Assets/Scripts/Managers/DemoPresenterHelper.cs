@@ -1,4 +1,7 @@
 using System;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 using UnityEngine;
 using UnityEngine.SceneManagement;
 

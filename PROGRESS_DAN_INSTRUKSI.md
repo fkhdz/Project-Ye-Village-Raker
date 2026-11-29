@@ -3,7 +3,7 @@
 > Dokumen panduan kerja lanjutan. Dirangkum dari `README.md`, `DOKUMENTASI_TEKNIS.md`,
 > hasil pemindaian `Assets/Scripts`, `Assets/Editor`, `Assets/Scenes`, dan status proyek saat ini.
 >
-> **Terakhir diperbarui:** 22 November 2026
+> **Terakhir diperbarui:** 29 November 2026 — Fase 20. Bagian riwayat Fase 1–10 merujuk ke prototipe lama.
 
 ---
 
@@ -17,18 +17,17 @@
 | **Bahasa** | C# |
 | **Platform target** | Windows |
 | **Input** | Legacy Input Manager (`Input.*`), Active Input Handling = **Both** |
-| **Scene** | `MainMenu` (build index 0), `SampleScene` (build index 1) |
+| **Scene (0–3)** | `MainMenu` → `Level1_Zona1_Pinggiran` → `Level2_Zona2_Pinggiran` → `Level3_Zona3_BalaiDesa` |
 | **Repo** | https://github.com/fkhdz/Project-Ye-Village-Raker |
 
 **Premis:** Pemain berperan sebagai **Kades** yang memungut sampah di desa, memilahnya ke tong
 **Organik / Anorganik / B3**, mengumpulkan poin, lalu membelanjakan poin di **Toko Tetua**
 untuk upgrade permanen. Game selesai (victory) setelah membeli **Renovasi Balai Desa**.
 
-**Alur:** `MainMenu` → MULAI BERMAIN → `SampleScene` (gameplay) → kumpulkan 1500 poin →
-Toko Tetua → Renovasi → Victory.
+**Alur:** Petunjuk → Mulai → Opening/Tutorial → dialog Tetua Zona 1 → TPS dan upgrade → gerbang 150 → intro Zona 2, B3 & purifikasi sungai → gerbang 300 → intro Zona 3 → renovasi 1500 → Victory. Portal kembali gratis; intro hanya sekali per sesi.
 
 **Kontrol:** `WASD` gerak · Mouse putar kamera · `E` ambil/buang/buka toko ·
-`ESC` pause/tutup toko/keluar saat victory.
+`Esc` pause/tutup toko/keluar saat victory · Spasi/klik lanjut dialog. Demo: `F7` +3 purifikasi di Zona 2 · `F8` tiga sampah uji · `F9` +500 · `F10` teleport, `Shift+F10` Victory hanya di Zona 3.
 
 ---
 
@@ -64,7 +63,9 @@ Project-Ye-Village-Raker/
 │  │  └─ MainMenuSmokeTest.cs          ← diagnostik jalur tombol MULAI
 │  ├─ Scenes/
 │  │  ├─ MainMenu.unity
-│  │  └─ SampleScene.unity
+│  │  ├─ Level1_Zona1_Pinggiran.unity
+│  │  ├─ Level2_Zona2_Pinggiran.unity
+│  │  └─ Level3_Zona3_BalaiDesa.unity
 │  ├─ Prefabs/Trash/          ← Trash_Organik, Trash_Anorganik, Trash_B3
 │  ├─ VFX/                    ← prefab, material, tekstur VFX
 │  ├─ Audio/                  ← BGM & SFX placeholder (WAV prosedural)
@@ -127,7 +128,23 @@ Status keseluruhan: **10/10 fase selesai dan dikonfirmasi** (18 Nov 2026).
 
 ---
 
-## 4. STATUS SAAT INI & YANG BELUM DIKERJAKAN
+## 4. FASE 19–20: VERSI TIGA ZONA
+
+- **Zona 1:** volume spawn TPS, tas FIFO, tiga tong dan dialog pembuka. **Zona 2:** kuota dari 32 titik (8 di utara); pagar sayap di Z=50,5. **Zona 3:** prefab Balai Desa, 12 sampah tumpukan dan target 22 dinamis dari titik terfilter. Toko hanya menjual renovasi di Zona 3.
+- `GameSession` membawa poin, kapasitas, sepatu, sarung tangan, gerobak dan mesin melalui portal. `StoryProgress` menyimpan status dialog/gerbang. **Ulangi Permainan** dan **Main Lagi** memulai sesi baru di Zona 1; **Menu Utama** mengakhiri sesi.
+- Toko/Tutorial/Victory memakai `VillageMenuStyle` dan `Resources/Dialogue/Alegreya-Bold SDF`; HUD disembunyikan selama overlay. Satu `AudioManager` membawa BGM melintasi scene dan menggantinya dengan fanfare saat menang.
+- Untuk mengulang verifikasi: `YeVillage/20 - Run Phase 20 Audit` → `20 - Playtest Three Zones` → `20 - Build Windows x64`. Hasil struktur: `Logs/Phase20Audit.txt`; hasil Play Mode dan gambar: `Logs/Phase20/`; hasil `BuildPlayer`: `Logs/Phase20WindowsBuild.txt`.
+- `Builds/Windows/YeVillageRaker.exe` harus dijalankan bersama folder data dan DLL di direktori yang sama. `Builds/` dan `Logs/` adalah artefak lokal.
+
+**Cara membaca bukti QA.** Playtest menyuplai status tombol per frame di Editor dan memakai listener tombol UI yang dipakai pemain. Pada build, kontrol langsung memakai `UnityEngine.Input`. Kades diposisikan dekat objek uji untuk mempersingkat perjalanan; `F9` mempercepat pengumpulan saldo. Pemungutan, pemilahan, biaya gerbang, syarat intro, pembelian dan pergantian scene tetap melewati kode gameplay. `Logs/Phase20/Playtest.txt` memuat hasil per tahap; `Result.txt` menyatakan selesai setelah skenario terakhir atau merekam penyebab gagal. Periksa tangkapan layar menu pada Free Aspect/1080p, empat dialog, sungai sebelum/sesudah purifikasi dan plaza sebelum/sesudah renovasi.
+
+**Hasil Play Mode (29 November 2026):** audit struktur **38/38**; alur Opening sampai renovasi, rute portal 2→1→2 dan 3→2→3, ketiga tombol pause di setiap zona, serta F7–F10/Shift+F10 lulus dengan **0 error / 0 exception** saat skenario berjalan. MainMenu, Petunjuk dan Pause diuji pada **835×406** dan **1920×1080**. Dua belas titik cadangan di plaza membuat kuota **22 dinamis** terpenuhi tanpa memperkecil jarak aman 2,2 m; 12 item tumpukan tetap aktif.
+
+**Hasil Windows x64 (29 November 2026):** `BuildPlayer` dengan `StrictMode`: **Succeeded, 0 error, 0 warning**. Player release dijalankan di luar Editor pada Direct3D 11, 960×540. Klik Petunjuk → Tutup → Mulai masuk ke Opening; tombol Spasi memajukan dialog. Bukti: `Logs/Phase20WindowsBuild.txt`, `Logs/Phase20/WindowsSmoke.txt`, `Logs/Phase20/WindowsPlayer.log` dan `Logs/Phase20/Windows-*.png`. Uji rute tiga zona penuh dilakukan di Play Mode.
+
+### Riwayat checkpoint November sebelum migrasi tiga scene
+
+Bagian 4.1–4.2 berikut adalah catatan prototipe 22–24 November dan bukan checklist rilis Fase 20.
 
 ### 4.1 Status aktual
 
@@ -213,9 +230,9 @@ Prioritas **P0 = wajib sebelum submit/demo**, **P1 = nilai tambah penting**,
 6. **Refactor ke object pooling** jika sesi panjang menunjukkan penurunan performa.
 7. **Terakhir, P2** (lokalisasi, kredit, optimasi, dokumentasi rilis).
 
-### Cara membangun ulang scene dari nol (jika rusak)
+### Arsip: cara membangun prototipe lama dari nol
 
-Jalankan berurutan dari menu Unity:
+Urutan historis berikut menargetkan `SampleScene`. Untuk versi tiga zona gunakan scene yang tersimpan dan menu Fase 20 di atas; builder prototipe menulis Build Settings versi dua scene.
 
 1. **Tools > Ye Village Raker > Phase 1** — tag/layer/folder.
 2. **YeVillage > Build Trash Prefabs & Setup Spawner**.
@@ -226,7 +243,7 @@ Jalankan berurutan dari menu Unity:
 7. **YeVillage > Setup Phase 10 VFX**.
 8. Simpan scene.
 
-Semua builder **idempotent** — aman dijalankan berulang.
+Pada proyek final, `20 - Apply Final Polish` memasang objek yang belum ada tanpa menggandakan dekorasi, tong, atau AudioManager.
 
 ---
 
@@ -282,7 +299,7 @@ Semua builder **idempotent** — aman dijalankan berulang.
 | Script gameplay | `Assets/Scripts/` |
 | Alat builder scene | `Assets/Editor/` |
 | Scene menu | `Assets/Scenes/MainMenu.unity` |
-| Scene gameplay | `Assets/Scenes/SampleScene.unity` |
+| Scene gameplay | `Assets/Scenes/Level1_Zona1_Pinggiran.unity`, `Level2_Zona2_Pinggiran.unity`, `Level3_Zona3_BalaiDesa.unity` |
 | Build settings | `ProjectSettings/EditorBuildSettings.asset` |
 | Prefab sampah | `Assets/Prefabs/Trash/` |
 | Prefab & material VFX | `Assets/VFX/` |

@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using Input = VillageEditorInput;
+#endif
 
 /// <summary>
 /// Pergerakan Kades (third-person, camera-relative) sesuai dokumen 02.
