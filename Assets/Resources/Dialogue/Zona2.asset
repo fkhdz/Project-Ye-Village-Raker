@@ -15,40 +15,39 @@ MonoBehaviour:
   sequenceId: Zona2
   lines:
   - speaker: 1
-    text: Selamat datang di Zona 2
+    text: Selamat datang di Zona 2!
   - speaker: 0
-    text: Hufftt jujur ini cukup melelahkan, tapi tak apa
+    text: Hufft... jujur ini cukup melelahkan, tapi tak apa.
   - speaker: 1
-    text: Hahaha itulah mengapa banyak orang mengatakan merusak lebih mudah dari
-      pada memperbaiki
+    text: Hahaha, itulah mengapa banyak orang mengatakan merusak lebih mudah daripada
+      memperbaiki.
   - speaker: 0
-    text: baiklah itu kata-kata yang cukup bagus untuk ku saat ini
+    text: Baiklah, itu kata-kata yang cukup bagus untukku saat ini.
   - speaker: 1
-    text: HAHAHA
+    text: HAHAHA!
   - speaker: 0
-    text: Jadi disini ada apa saja sampah nya? Apakah ada yang berbeda dari sebelum
-      nya?
+    text: Jadi di sini ada sampah apa saja? Apakah ada yang berbeda dari sebelumnya?
   - speaker: 1
-    text: Jadi di Zona 2 ini akan ada sampah B3 yang nantinya jika kamu tidak membeli
-      sarung tangan maka kamu akan kena efek atau gerakan kamu melambat
+    text: Di Zona 2 ini akan ada sampah B3. Jika kamu belum membeli sarung tangan,
+      kamu akan terkena efek racun dan gerakanmu melambat.
   - speaker: 1
-    text: Tapi sebelumnya apakah kamu tau apa itu sampah B3?
+    text: Tapi sebelumnya, apakah kamu tahu apa itu sampah B3?
   - speaker: 0
-    text: waduh aku belum banyak tau soal sampah B3
+    text: Waduh, aku belum banyak tahu soal sampah B3.
   - speaker: 1
-    text: Sampah B3 adalah Sampah Bahan Berbahaya dan Beracun. Istilah itu merujuk
-      pada Zat, energi, atau komponen lain yang dapat mencemari atau merusak lingkungan
-      serta membahayakan kesehatan manusia dan makhluk hidup.
+    text: Sampah B3 adalah Bahan Berbahaya dan Beracun. Istilah itu merujuk pada
+      zat, energi, atau komponen lain yang dapat mencemari lingkungan serta membahayakan
+      kesehatan makhluk hidup.
   - speaker: 0
-    text: J-jadi a-aku harus berhati-hati dong?
+    text: J-jadi a-aku harus berhati-hati, dong?
   - speaker: 1
-    text: Ya benar sekali
+    text: Ya, benar sekali.
   - speaker: 1
-    text: Contoh sampah B3 ada Baterai bekas, aki, Oli bekas. sisa bahan kimia, dan
-      lain nya
+    text: Contoh sampah B3 antara lain baterai bekas, aki, oli bekas, sisa bahan
+      kimia, dan lainnya.
   - speaker: 0
-    text: O-okay
+    text: O-okay.
   - speaker: 1
-    text: Bagus lah jika kamu cepat paham
+    text: Baguslah jika kamu cepat paham.
   - speaker: 1
-    text: Silahkan kamu bisa lakukan pekerjaan mu saat ini
+    text: Silakan, kamu bisa mulai melakukan pekerjaanmu sekarang.

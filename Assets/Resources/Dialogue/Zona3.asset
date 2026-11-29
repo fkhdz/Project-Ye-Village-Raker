@@ -15,24 +15,23 @@ MonoBehaviour:
   sequenceId: Zona3
   lines:
   - speaker: 1
-    text: Kerja yang sangat bagus, aku sangatt mengapresiasi kamu
+    text: Kerja yang sangat bagus, aku sangat mengapresiasi usahamu!
   - speaker: 0
-    text: Terimakasih
+    text: Terima kasih!
   - speaker: 1
-    text: Sekarang selamat datang di Zona 3
+    text: Sekarang, selamat datang di Zona 3.
   - speaker: 0
-    text: yaampun ga kerasa udah tinggal 1 Zona lagi, aku tidak sabar ingin kembali
-      ke ke kediamanku
+    text: Ya ampun, tidak terasa sudah tinggal 1 zona lagi. Aku tidak sabar ingin
+      kembali ke kediamanku!
   - speaker: 1
-    text: HAHAHA
+    text: HAHAHA!
   - speaker: 1
-    text: Jadi aku jelaskan saja langsung
+    text: Kalau begitu, aku jelaskan langsung saja.
   - speaker: 1
-    text: Disini jenis sampah nya masih seperti di Zona 2 namun disini lah sampah
-      lebih banyak atau menumpuk jadi kamu harus lebih effort untuk membersihkan
-      nya
+    text: Di sini jenis sampahnya masih sama seperti di Zona 2, namun sampahnya jauh
+      lebih banyak dan menumpuk sehingga kamu harus berusaha lebih keras untuk membersihkannya.
   - speaker: 0
-    text: Waduhh, tak apa. Aku sudah mulai terbiasa untuk memilah dan membuang sampah
-      pada tempat nya
+    text: Waduh, tak apa. Aku sudah mulai terbiasa memilah dan membuang sampah pada
+      tempatnya.
   - speaker: 1
-    text: Bagus lah kalau begitu
+    text: Baguslah kalau begitu.

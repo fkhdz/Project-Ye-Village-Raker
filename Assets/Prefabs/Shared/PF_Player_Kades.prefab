@@ -3008,6 +3008,7 @@ GameObject:
   - component: {fileID: 2405726595367743421}
   - component: {fileID: 7484867845329013167}
   - component: {fileID: 2350200236674654784}
+  - component: {fileID: 8891907850015576005}
   m_Layer: 0
   m_Name: PF_Player_Kades
   m_TagString: Player
@@ -3121,6 +3122,25 @@ MonoBehaviour:
   maxCapacity: 1
   carriedTrash: []
   hasThickGloves: 0
+--- !u!114 &8891907850015576005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6107780365681741700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f7701c2fa7c5c742824b225b85bca83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::B3DebuffVisualEffect
+  inventory: {fileID: 2350200236674654784}
+  toxicMist: {fileID: 0}
+  warningRing: {fileID: 0}
+  warningRingRenderer: {fileID: 0}
+  warningRingColor: {r: 0.93, g: 0.45, b: 0.13, a: 0.55}
+  ringPulseSpeed: 2.2
+  ringScaleRange: {x: 0.95, y: 1.12}
 --- !u!1 &6120901804541794867
 GameObject:
   m_ObjectHideFlags: 0

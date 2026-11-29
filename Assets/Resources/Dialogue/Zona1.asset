@@ -15,19 +15,18 @@ MonoBehaviour:
   sequenceId: Zona1
   lines:
   - speaker: 0
-    text: Bagaimana hasil nya?
+    text: Bagaimana hasilnya?
   - speaker: 1
-    text: Para warga tadi setuju kalau kamu bisa membuang sampah di 3 zona ini dan
-      membuanya lebih bersih maka mereka akan menerima mu kembali sebagai pemimpin.
+    text: 'Para warga setuju: kalau kamu bisa membersihkan sampah di 3 zona ini dan
+      membuatnya lebih bersih, mereka akan menerimamu kembali sebagai pemimpin.'
   - speaker: 1
-    text: Tugas kamu sederhana mulai dari ambil sampah dan buang sesuai dengan jenis
-      sampah nya
+    text: Tugasmu sederhana, mulai dari mengambil sampah dan membuangnya sesuai dengan
+      jenis sampahnya.
   - speaker: 0
-    text: Baiklah, aku akan berusaha lagi dan membuktikan kepada mereka kalau aku
-      peduli terhadap lingkungan disekitar ku
+    text: Baiklah, aku akan berusaha lagi dan membuktikan kepada mereka bahwa aku
+      peduli terhadap lingkungan di sekitarku.
   - speaker: 1
-    text: Bagus sekarang kerjakan
+    text: Bagus, sekarang kerjakan!
   - speaker: 1
-    text: Oiya nantinya setiap kamu mengumpulkan sampah dan membuangnya benar di
-      tempat nya maka kamu bisa mendapatkan poin, dan poin tersebut bisa kamu tukarkan
-      ke aku
+    text: Oh iya, setiap kamu mengumpulkan sampah dan membuangnya di tempat yang
+      benar, kamu akan mendapatkan poin. Poin tersebut bisa kamu tukarkan kepadaku.

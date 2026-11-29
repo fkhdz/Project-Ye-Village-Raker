@@ -15,24 +15,24 @@ MonoBehaviour:
   sequenceId: Opening
   lines:
   - speaker: 0
-    text: waduh kenapa aku di lengserkan seperti ini?
+    text: Waduh, kenapa aku dilengserkan seperti ini?
   - speaker: 1
-    text: HAHAHA
+    text: HAHAHA!
   - speaker: 1
-    text: Kamu masih belum tau kesalah kamu dimana?
+    text: Kamu masih belum tahu kesalahanmu di mana?
   - speaker: 0
-    text: Ha?
+    text: Hah?
   - speaker: 0
-    text: Memang nya aku salah apa? Aku sudah berusaha menjadi kepala desa yang baik
+    text: Memangnya aku salah apa? Aku sudah berusaha menjadi kepala desa yang baik.
   - speaker: 1
-    text: Memang benar dari banyak kebijakan mu memang baik namun apakah kamu pernah
-      sesekali peduli terhadap lingkungan mu?
+    text: Memang benar banyak kebijakanmu yang baik, namun apakah kamu pernah sesekali
+      peduli terhadap lingkunganmu?
   - speaker: 0
-    text: "\u2026.."
+    text: .....
   - speaker: 1
-    text: Kan.. kamu tidak bisa berkata apa apa setelah melihat banyak nya sampah
-      yang ada di desa ini
+    text: Kan... kamu tidak bisa berkata apa-apa setelah melihat banyaknya sampah
+      yang ada di desa ini.
   - speaker: 0
     text: Lalu aku harus bagaimana?
   - speaker: 1
-    text: Hmm.. aku akan coba berunding bersama warga dulu
+    text: Hmm... aku akan coba berunding bersama warga dulu.
