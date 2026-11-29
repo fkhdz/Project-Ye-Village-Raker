@@ -47,4 +47,9 @@ public static class StoryProgress
         zone3GateUnlocked = false;
         zone3IntroDone = false;
     }
+
+    public static void ResetAll()
+    {
+        Reset();
+    }
 }

@@ -43,53 +43,53 @@ public static class StoryDialogGateBuilder
         ConfigureSprites();
 
         CreateSequence(OpeningId,
-            L(DialogueSpeaker.KepalaDesa, "waduh kenapa aku di lengserkan seperti ini?"),
-            L(DialogueSpeaker.TetuaDesa, "HAHAHA"),
-            L(DialogueSpeaker.TetuaDesa, "Kamu masih belum tau kesalah kamu dimana?"),
-            L(DialogueSpeaker.KepalaDesa, "Ha?"),
-            L(DialogueSpeaker.KepalaDesa, "Memang nya aku salah apa? Aku sudah berusaha menjadi kepala desa yang baik"),
-            L(DialogueSpeaker.TetuaDesa, "Memang benar dari banyak kebijakan mu memang baik namun apakah kamu pernah sesekali peduli terhadap lingkungan mu?"),
-            L(DialogueSpeaker.KepalaDesa, "….."),
-            L(DialogueSpeaker.TetuaDesa, "Kan.. kamu tidak bisa berkata apa apa setelah melihat banyak nya sampah yang ada di desa ini"),
+            L(DialogueSpeaker.KepalaDesa, "Waduh, kenapa aku dilengserkan seperti ini?"),
+            L(DialogueSpeaker.TetuaDesa, "HAHAHA!"),
+            L(DialogueSpeaker.TetuaDesa, "Kamu masih belum tahu kesalahanmu di mana?"),
+            L(DialogueSpeaker.KepalaDesa, "Hah?"),
+            L(DialogueSpeaker.KepalaDesa, "Memangnya aku salah apa? Aku sudah berusaha menjadi kepala desa yang baik."),
+            L(DialogueSpeaker.TetuaDesa, "Memang benar banyak kebijakanmu yang baik, namun apakah kamu pernah sesekali peduli terhadap lingkunganmu?"),
+            L(DialogueSpeaker.KepalaDesa, "....."),
+            L(DialogueSpeaker.TetuaDesa, "Kan... kamu tidak bisa berkata apa-apa setelah melihat banyaknya sampah yang ada di desa ini."),
             L(DialogueSpeaker.KepalaDesa, "Lalu aku harus bagaimana?"),
-            L(DialogueSpeaker.TetuaDesa, "Hmm.. aku akan coba berunding bersama warga dulu"));
+            L(DialogueSpeaker.TetuaDesa, "Hmm... aku akan coba berunding bersama warga dulu."));
 
         CreateSequence(Zone1Id,
-            L(DialogueSpeaker.KepalaDesa, "Bagaimana hasil nya?"),
-            L(DialogueSpeaker.TetuaDesa, "Para warga tadi setuju kalau kamu bisa membuang sampah di 3 zona ini dan membuanya lebih bersih maka mereka akan menerima mu kembali sebagai pemimpin."),
-            L(DialogueSpeaker.TetuaDesa, "Tugas kamu sederhana mulai dari ambil sampah dan buang sesuai dengan jenis sampah nya"),
-            L(DialogueSpeaker.KepalaDesa, "Baiklah, aku akan berusaha lagi dan membuktikan kepada mereka kalau aku peduli terhadap lingkungan disekitar ku"),
-            L(DialogueSpeaker.TetuaDesa, "Bagus sekarang kerjakan"),
-            L(DialogueSpeaker.TetuaDesa, "Oiya nantinya setiap kamu mengumpulkan sampah dan membuangnya benar di tempat nya maka kamu bisa mendapatkan poin, dan poin tersebut bisa kamu tukarkan ke aku"));
+            L(DialogueSpeaker.KepalaDesa, "Bagaimana hasilnya?"),
+            L(DialogueSpeaker.TetuaDesa, "Para warga setuju: kalau kamu bisa membersihkan sampah di 3 zona ini dan membuatnya lebih bersih, mereka akan menerimamu kembali sebagai pemimpin."),
+            L(DialogueSpeaker.TetuaDesa, "Tugasmu sederhana, mulai dari mengambil sampah dan membuangnya sesuai dengan jenis sampahnya."),
+            L(DialogueSpeaker.KepalaDesa, "Baiklah, aku akan berusaha lagi dan membuktikan kepada mereka bahwa aku peduli terhadap lingkungan di sekitarku."),
+            L(DialogueSpeaker.TetuaDesa, "Bagus, sekarang kerjakan!"),
+            L(DialogueSpeaker.TetuaDesa, "Oh iya, setiap kamu mengumpulkan sampah dan membuangnya di tempat yang benar, kamu akan mendapatkan poin. Poin tersebut bisa kamu tukarkan kepadaku."));
 
         CreateSequence(Zone2Id,
-            L(DialogueSpeaker.TetuaDesa, "Selamat datang di Zona 2"),
-            L(DialogueSpeaker.KepalaDesa, "Hufftt jujur ini cukup melelahkan, tapi tak apa"),
-            L(DialogueSpeaker.TetuaDesa, "Hahaha itulah mengapa banyak orang mengatakan merusak lebih mudah dari pada memperbaiki"),
-            L(DialogueSpeaker.KepalaDesa, "baiklah itu kata-kata yang cukup bagus untuk ku saat ini"),
-            L(DialogueSpeaker.TetuaDesa, "HAHAHA"),
-            L(DialogueSpeaker.KepalaDesa, "Jadi disini ada apa saja sampah nya? Apakah ada yang berbeda dari sebelum nya?"),
-            L(DialogueSpeaker.TetuaDesa, "Jadi di Zona 2 ini akan ada sampah B3 yang nantinya jika kamu tidak membeli sarung tangan maka kamu akan kena efek atau gerakan kamu melambat"),
-            L(DialogueSpeaker.TetuaDesa, "Tapi sebelumnya apakah kamu tau apa itu sampah B3?"),
-            L(DialogueSpeaker.KepalaDesa, "waduh aku belum banyak tau soal sampah B3"),
-            L(DialogueSpeaker.TetuaDesa, "Sampah B3 adalah Sampah Bahan Berbahaya dan Beracun. Istilah itu merujuk pada Zat, energi, atau komponen lain yang dapat mencemari atau merusak lingkungan serta membahayakan kesehatan manusia dan makhluk hidup."),
-            L(DialogueSpeaker.KepalaDesa, "J-jadi a-aku harus berhati-hati dong?"),
-            L(DialogueSpeaker.TetuaDesa, "Ya benar sekali"),
-            L(DialogueSpeaker.TetuaDesa, "Contoh sampah B3 ada Baterai bekas, aki, Oli bekas. sisa bahan kimia, dan lain nya"),
-            L(DialogueSpeaker.KepalaDesa, "O-okay"),
-            L(DialogueSpeaker.TetuaDesa, "Bagus lah jika kamu cepat paham"),
-            L(DialogueSpeaker.TetuaDesa, "Silahkan kamu bisa lakukan pekerjaan mu saat ini"));
+            L(DialogueSpeaker.TetuaDesa, "Selamat datang di Zona 2!"),
+            L(DialogueSpeaker.KepalaDesa, "Hufft... jujur ini cukup melelahkan, tapi tak apa."),
+            L(DialogueSpeaker.TetuaDesa, "Hahaha, itulah mengapa banyak orang mengatakan merusak lebih mudah daripada memperbaiki."),
+            L(DialogueSpeaker.KepalaDesa, "Baiklah, itu kata-kata yang cukup bagus untukku saat ini."),
+            L(DialogueSpeaker.TetuaDesa, "HAHAHA!"),
+            L(DialogueSpeaker.KepalaDesa, "Jadi di sini ada sampah apa saja? Apakah ada yang berbeda dari sebelumnya?"),
+            L(DialogueSpeaker.TetuaDesa, "Di Zona 2 ini akan ada sampah B3. Jika kamu belum membeli sarung tangan, kamu akan terkena efek racun dan gerakanmu melambat."),
+            L(DialogueSpeaker.TetuaDesa, "Tapi sebelumnya, apakah kamu tahu apa itu sampah B3?"),
+            L(DialogueSpeaker.KepalaDesa, "Waduh, aku belum banyak tahu soal sampah B3."),
+            L(DialogueSpeaker.TetuaDesa, "Sampah B3 adalah Bahan Berbahaya dan Beracun. Istilah itu merujuk pada zat, energi, atau komponen lain yang dapat mencemari lingkungan serta membahayakan kesehatan makhluk hidup."),
+            L(DialogueSpeaker.KepalaDesa, "J-jadi a-aku harus berhati-hati, dong?"),
+            L(DialogueSpeaker.TetuaDesa, "Ya, benar sekali."),
+            L(DialogueSpeaker.TetuaDesa, "Contoh sampah B3 antara lain baterai bekas, aki, oli bekas, sisa bahan kimia, dan lainnya."),
+            L(DialogueSpeaker.KepalaDesa, "O-okay."),
+            L(DialogueSpeaker.TetuaDesa, "Baguslah jika kamu cepat paham."),
+            L(DialogueSpeaker.TetuaDesa, "Silakan, kamu bisa mulai melakukan pekerjaanmu sekarang."));
 
         CreateSequence(Zone3Id,
-            L(DialogueSpeaker.TetuaDesa, "Kerja yang sangat bagus, aku sangatt mengapresiasi kamu"),
-            L(DialogueSpeaker.KepalaDesa, "Terimakasih"),
-            L(DialogueSpeaker.TetuaDesa, "Sekarang selamat datang di Zona 3"),
-            L(DialogueSpeaker.KepalaDesa, "yaampun ga kerasa udah tinggal 1 Zona lagi, aku tidak sabar ingin kembali ke ke kediamanku"),
-            L(DialogueSpeaker.TetuaDesa, "HAHAHA"),
-            L(DialogueSpeaker.TetuaDesa, "Jadi aku jelaskan saja langsung"),
-            L(DialogueSpeaker.TetuaDesa, "Disini jenis sampah nya masih seperti di Zona 2 namun disini lah sampah lebih banyak atau menumpuk jadi kamu harus lebih effort untuk membersihkan nya"),
-            L(DialogueSpeaker.KepalaDesa, "Waduhh, tak apa. Aku sudah mulai terbiasa untuk memilah dan membuang sampah pada tempat nya"),
-            L(DialogueSpeaker.TetuaDesa, "Bagus lah kalau begitu"));
+            L(DialogueSpeaker.TetuaDesa, "Kerja yang sangat bagus, aku sangat mengapresiasi usahamu!"),
+            L(DialogueSpeaker.KepalaDesa, "Terima kasih!"),
+            L(DialogueSpeaker.TetuaDesa, "Sekarang, selamat datang di Zona 3."),
+            L(DialogueSpeaker.KepalaDesa, "Ya ampun, tidak terasa sudah tinggal 1 zona lagi. Aku tidak sabar ingin kembali ke kediamanku!"),
+            L(DialogueSpeaker.TetuaDesa, "HAHAHA!"),
+            L(DialogueSpeaker.TetuaDesa, "Kalau begitu, aku jelaskan langsung saja."),
+            L(DialogueSpeaker.TetuaDesa, "Di sini jenis sampahnya masih sama seperti di Zona 2, namun sampahnya jauh lebih banyak dan menumpuk sehingga kamu harus berusaha lebih keras untuk membersihkannya."),
+            L(DialogueSpeaker.KepalaDesa, "Waduh, tak apa. Aku sudah mulai terbiasa memilah dan membuang sampah pada tempatnya."),
+            L(DialogueSpeaker.TetuaDesa, "Baguslah kalau begitu."));
 
         BuildLevel1();
         BuildZoneScenes();
@@ -161,6 +161,7 @@ public static class StoryDialogGateBuilder
         if (exit != null)
         {
             exit.requireTargetScore = false;
+            exit.requiredGateId = "Zone2";
             exit.targetSceneName = "Level2_Zona2_Pinggiran";
             exit.portalLabel = "Lanjut ke Zona 2";
             EditorUtility.SetDirty(exit);
@@ -183,7 +184,7 @@ public static class StoryDialogGateBuilder
             new Vector3(50f, 5f, 4f), Zone2Id);
 
         CreatePortal(root2.transform, "Exit_To_Zona3", new Vector3(2f, 1.5f, 27.5f),
-            new Vector3(12f, 4f, 3f), "Level3_Zona3_BalaiDesa", "Lanjut ke Zona 3", true, false);
+            new Vector3(12f, 4f, 3f), "Level3_Zona3_BalaiDesa", "Lanjut ke Zona 3", true, false, "Zone3");
         CreatePortal(root2.transform, "Exit_Back_To_Zone1", new Vector3(0f, 1.5f, -47f),
             new Vector3(8f, 4f, 3f), "Level1_Zona1_Pinggiran", "Kembali ke Zona 1", false, true);
 
@@ -204,7 +205,7 @@ public static class StoryDialogGateBuilder
     }
 
     private static void CreatePortal(Transform parent, string name, Vector3 position, Vector3 size,
-        string targetScene, string label, bool requireAccess, bool showSign)
+        string targetScene, string label, bool requireAccess, bool showSign, string requiredGateId = "")
     {
         GameObject portal = GetOrCreateChild(name, parent);
         portal.transform.position = position;
@@ -220,6 +221,10 @@ public static class StoryDialogGateBuilder
         marker.targetSceneName = targetScene;
         marker.portalLabel = label;
         marker.requireZoneAccess = requireAccess;
+        if (!string.IsNullOrEmpty(requiredGateId))
+        {
+            marker.requiredGateId = requiredGateId;
+        }
         marker.loadOnEnter = false;
         marker.requireTargetScore = false;
         EditorUtility.SetDirty(marker);

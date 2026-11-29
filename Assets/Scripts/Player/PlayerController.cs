@@ -25,11 +25,28 @@ public class PlayerController : MonoBehaviour
     private float turnSmoothVelocity;
     private float footstepTimer;
     private bool isMoving;
+    private Vector3 inputDirection;
 
     private void Start()
     {
         rb = GetComponent<Rigidbody>();
-        anim = GetComponentInChildren<Animator>();
+        Animator[] animators = GetComponentsInChildren<Animator>(true);
+        for (int i = 0; i < animators.Length; i++)
+        {
+            if (animators[i] != null && animators[i].runtimeAnimatorController != null)
+            {
+                anim = animators[i];
+                break;
+            }
+        }
+        if (anim == null)
+        {
+            anim = GetComponentInChildren<Animator>();
+        }
+        if (anim != null)
+        {
+            anim.applyRootMotion = false;
+        }
 
         // Fallback aman: jika slot Cam belum diisi di Inspector.
         if (cam == null && Camera.main != null)
@@ -40,10 +57,42 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        // Jangan mainkan langkah kaki saat game dijeda (pause/toko/victory).
-        if (PauseMenu.isPaused || Time.timeScale == 0f)
+        bool blocked = PauseMenu.isPaused || Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked;
+        if (blocked)
         {
+            inputDirection = Vector3.zero;
+            isMoving = false;
+            footstepTimer = 0f;
+            if (anim != null)
+            {
+                anim.SetBool("isWalking", false);
+                anim.speed = 1f;
+            }
             return;
+        }
+
+        // Baca input di Update() agar responsif dan status animasi tidak berkedip di antara FixedUpdate.
+        float horizontal = Input.GetAxisRaw("Horizontal");
+        float vertical = Input.GetAxisRaw("Vertical");
+        inputDirection = new Vector3(horizontal, 0f, vertical);
+        if (inputDirection.sqrMagnitude > 1f)
+        {
+            inputDirection.Normalize();
+        }
+
+        isMoving = inputDirection.sqrMagnitude >= 0.01f && cam != null;
+
+        if (anim != null)
+        {
+            anim.SetBool("isWalking", isMoving);
+            if (isMoving)
+            {
+                anim.speed = isSlowed ? 0.75f : (moveSpeed > 5.01f ? Mathf.Clamp(moveSpeed / 5f, 1f, 1.3f) : 1f);
+            }
+            else
+            {
+                anim.speed = 1f;
+            }
         }
 
         // Suara langkah kaki memakai cooldown timer.
@@ -68,40 +117,34 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        // 1. Input WASD mentah.
-        float horizontal = Input.GetAxisRaw("Horizontal");
-        float vertical = Input.GetAxisRaw("Vertical");
-        Vector3 direction = new Vector3(horizontal, 0f, vertical).normalized;
-        isMoving = direction.magnitude >= 0.1f && cam != null;
+        if (PauseMenu.isPaused || Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked)
+        {
+            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+            return;
+        }
 
         // Kecepatan aktual: debuff B3 mengurangi 40% kecepatan.
         float currentSpeed = isSlowed ? moveSpeed * 0.6f : moveSpeed;
 
-        if (direction.magnitude >= 0.1f && cam != null)
+        if (inputDirection.sqrMagnitude >= 0.01f && cam != null)
         {
-            // 2. Arah gerak relatif kamera: sudut target memakai yaw kamera (sumbu Y).
-            float targetAngle = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg + cam.eulerAngles.y;
+            // Arah gerak relatif kamera: sudut target memakai yaw kamera (sumbu Y).
+            float targetAngle = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg + cam.eulerAngles.y;
 
             // Rotasi karakter dihaluskan menuju arah gerak.
             float angle = Mathf.SmoothDampAngle(transform.eulerAngles.y, targetAngle, ref turnSmoothVelocity, turnSmoothTime);
             transform.rotation = Quaternion.Euler(0f, angle, 0f);
 
-            // 3. Vektor gerak hasil rotasi target.
+            // Vektor gerak hasil rotasi target.
             Vector3 moveDir = Quaternion.Euler(0f, targetAngle, 0f) * Vector3.forward;
 
-            // 4. Fisika Rigidbody: sumbu Y TIDAK diubah agar gravitasi bawaan tetap bekerja.
+            // Fisika Rigidbody: sumbu Y TIDAK diubah agar gravitasi bawaan tetap bekerja.
             rb.linearVelocity = new Vector3(moveDir.x * currentSpeed, rb.linearVelocity.y, moveDir.z * currentSpeed);
         }
         else
         {
             // Diam: hentikan X/Z, biarkan Y (gravitasi) apa adanya.
             rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
-        }
-
-        // 5. Animasi berjalan (aman jika Animator belum terpasang).
-        if (anim != null)
-        {
-            anim.SetBool("isWalking", direction.magnitude >= 0.1f);
         }
     }
 }

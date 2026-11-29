@@ -29,6 +29,10 @@ public class GameManager : MonoBehaviour
     [Tooltip("Referensi ke TrashSpawner untuk menghentikan pemunculan sampah.")]
     public TrashSpawner trashSpawner;
 
+    [Header("Zone Rules")]
+    [Tooltip("Aktifkan hanya di scene Balai Desa (Zona 3). Level 1 dan Level 2 wajib false.")]
+    public bool allowBalaiDesaVictory = true;
+
     private bool victoryTriggered;
     private Text victoryStatsText;
 
@@ -181,6 +185,16 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void TriggerVictory()
     {
+        if (!allowBalaiDesaVictory)
+        {
+            Debug.LogWarning("[GameManager] Victory Balai Desa dinonaktifkan di zona ini.");
+            UIManager.instance?.ShowFeedback(
+                "Renovasi Balai Desa hanya tersedia di Zona 3 (Balai Desa).",
+                new Color(1f, 0.72f, 0.35f),
+                2.5f);
+            return;
+        }
+
         if (victoryTriggered)
         {
             Debug.Log("[GameManager] Victory sudah dipicu sebelumnya.");
@@ -441,13 +455,20 @@ public class GameManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         PauseMenu.isPaused = false;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        Scene active = SceneManager.GetActiveScene();
+        if (active.name == "Level1_Zona1_Pinggiran")
+        {
+            GameSession.ResetSession();
+        }
+        SceneManager.LoadScene(active.buildIndex);
     }
 
     private void ReturnToMainMenu()
     {
         Time.timeScale = 1f;
         PauseMenu.isPaused = false;
+        GameSession.ResetSession();
+        StoryProgress.ResetAll();
         SceneManager.LoadScene(0);
     }
 

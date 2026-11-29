@@ -1,13 +1,11 @@
+using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Menu jeda gameplay (sesuai dokumen 09).
-/// Dipasang pada Canvas_HUD di scene gameplay (build index 1).
-/// UI dibuat otomatis saat runtime agar listener tombol selalu valid.
-/// Catatan Build Settings: MainMenu = index 0, SampleScene (gameplay) = index 1.
+/// Menu jeda gameplay (Modul 19A reset sesi + upgrade visual Modul 19C dengan TextMeshPro Alegreya-Bold SDF).
+/// Dipasang pada Canvas_HUD di scene gameplay.
 /// </summary>
 [DefaultExecutionOrder(-100)]
 public class PauseMenu : MonoBehaviour
@@ -17,9 +15,10 @@ public class PauseMenu : MonoBehaviour
     [Header("Panel Pause")]
     public GameObject pauseMenuPanel;
 
+    private TextMeshProUGUI zoneSubtitleText;
+
     private void Start()
     {
-        // Pastikan state dari sesi sebelumnya tidak terbawa.
         Time.timeScale = 1f;
         isPaused = false;
 
@@ -43,7 +42,6 @@ public class PauseMenu : MonoBehaviour
             return;
         }
 
-        // Saat victory, ESC dipakai GameManager untuk keluar dari game.
         if (GameManager.instance != null && GameManager.instance.IsVictory)
         {
             return;
@@ -55,7 +53,6 @@ public class PauseMenu : MonoBehaviour
             return;
         }
 
-        // Saat toko terbuka, ESC dipakai ShopManager untuk menutup toko.
         ShopManager shop = Object.FindFirstObjectByType<ShopManager>(FindObjectsInactive.Include);
         if (shop != null && shop.IsShopOpen)
         {
@@ -76,6 +73,11 @@ public class PauseMenu : MonoBehaviour
         {
             Debug.LogError("[PauseMenu] Panel pause tidak ditemukan dan gagal dibuat.");
             return;
+        }
+
+        if (zoneSubtitleText != null)
+        {
+            zoneSubtitleText.text = GetFriendlyZoneTitle();
         }
 
         pauseMenuPanel.SetActive(true);
@@ -101,140 +103,81 @@ public class PauseMenu : MonoBehaviour
 
     public void RestartGame()
     {
-        // timeScale wajib dikembalikan sebelum reload agar game tidak diam.
         Time.timeScale = 1f;
         isPaused = false;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        Scene active = SceneManager.GetActiveScene();
+        if (active.name == "Level1_Zona1_Pinggiran")
+        {
+            GameSession.ResetSession();
+        }
+        SceneManager.LoadScene(active.buildIndex);
     }
 
     public void LoadMainMenu()
     {
         Time.timeScale = 1f;
         isPaused = false;
+        GameSession.ResetSession();
+        StoryProgress.ResetAll();
         SceneManager.LoadScene(0);
     }
 
     private void BuildPauseUI()
     {
-        EnsureEventSystem();
+        VillageMenuStyle.EnsureEventSystem();
 
-        GameObject panel = new GameObject("PausePanel", typeof(RectTransform), typeof(Image));
-        panel.transform.SetParent(transform, false);
+        GameObject panel = VillageMenuStyle.CreateFullScreenOverlay(transform, "PausePanel", VillageMenuStyle.BackdropColor);
 
-        RectTransform panelRect = panel.GetComponent<RectTransform>();
-        panelRect.anchorMin = Vector2.zero;
-        panelRect.anchorMax = Vector2.one;
-        panelRect.offsetMin = Vector2.zero;
-        panelRect.offsetMax = Vector2.zero;
+        GameObject box = VillageMenuStyle.CreateFramedCard(panel.transform, "PauseBox", new Vector2(640f, 520f), useEmeraldTint: false);
 
-        Image panelImage = panel.GetComponent<Image>();
-        panelImage.color = new Color(0f, 0f, 0f, 0.82f);
+        VillageMenuStyle.CreateTMPText(box.transform, "PauseTitle", "PERMAINAN DIJEDA", 42f,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(580f, 56f),
+            VillageMenuStyle.TitleGold, FontStyles.Bold, wrap: false);
 
-        GameObject box = new GameObject("PauseBox", typeof(RectTransform), typeof(Image));
-        box.transform.SetParent(panel.transform, false);
+        zoneSubtitleText = VillageMenuStyle.CreateTMPText(box.transform, "PauseZoneSubtitle", GetFriendlyZoneTitle(), 20f,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(560f, 32f),
+            VillageMenuStyle.CreamText, FontStyles.Normal, wrap: false);
 
-        RectTransform boxRect = box.GetComponent<RectTransform>();
-        boxRect.anchorMin = new Vector2(0.5f, 0.5f);
-        boxRect.anchorMax = new Vector2(0.5f, 0.5f);
-        boxRect.pivot = new Vector2(0.5f, 0.5f);
-        boxRect.anchoredPosition = Vector2.zero;
-        boxRect.sizeDelta = new Vector2(760f, 560f);
+        VillageMenuStyle.CreateGoldDivider(box.transform, "PauseDivider",
+            new Vector2(0.5f, 1f), new Vector2(0f, -130f), 400f);
 
-        Image boxImage = box.GetComponent<Image>();
-        boxImage.color = new Color(0.06f, 0.13f, 0.09f, 0.98f);
-
-        Text title = CreateText(box.transform, "PauseTitle", "GAME DIJEDA", 54,
-            TextAnchor.MiddleCenter, new Vector2(0.5f, 0.84f), Vector2.zero, new Vector2(700f, 80f));
-        title.fontStyle = FontStyle.Bold;
-        title.color = new Color(1f, 0.88f, 0.45f);
-
-        Button resumeButton = CreateButton(box.transform, "ResumeButton", "LANJUTKAN", 28,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(420f, 68f));
+        Button resumeButton = VillageMenuStyle.CreateStyledButton(box.transform, "ResumeButton", "LANJUTKAN", 24f,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(400f, 64f),
+            VillageMenuStyle.ButtonVariant.Primary);
         resumeButton.onClick.AddListener(Resume);
 
-        Button restartButton = CreateButton(box.transform, "RestartButton", "ULANGI PERMAINAN", 24,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, -68f), new Vector2(420f, 62f));
+        Button restartButton = VillageMenuStyle.CreateStyledButton(box.transform, "RestartButton", "ULANGI PERMAINAN", 22f,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -56f), new Vector2(400f, 58f),
+            VillageMenuStyle.ButtonVariant.Secondary);
         restartButton.onClick.AddListener(RestartGame);
 
-        Button menuButton = CreateButton(box.transform, "MenuButton", "MENU UTAMA", 24,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, -148f), new Vector2(420f, 62f));
+        Button menuButton = VillageMenuStyle.CreateStyledButton(box.transform, "MenuButton", "MENU UTAMA", 22f,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -130f), new Vector2(400f, 58f),
+            VillageMenuStyle.ButtonVariant.Danger);
         menuButton.onClick.AddListener(LoadMainMenu);
 
-        Text hint = CreateText(box.transform, "PauseHint", "Tekan ESC untuk melanjutkan", 20,
-            TextAnchor.MiddleCenter, new Vector2(0.5f, 0.08f), Vector2.zero, new Vector2(600f, 36f));
-        hint.color = new Color(0.84f, 0.9f, 0.84f);
+        VillageMenuStyle.CreateTMPText(box.transform, "PauseHint",
+            "Tekan [ESC] untuk melanjutkan  •  [WASD] Gerak  •  [E] Interaksi", 16f,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, 38f), new Vector2(580f, 30f),
+            VillageMenuStyle.MutedCreamText, FontStyles.Normal, wrap: false);
 
         pauseMenuPanel = panel;
         panel.SetActive(false);
     }
 
-    private static void EnsureEventSystem()
+    private static string GetFriendlyZoneTitle()
     {
-        if (Object.FindFirstObjectByType<EventSystem>() == null)
+        string sceneName = SceneManager.GetActiveScene().name;
+        switch (sceneName)
         {
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            case "Level1_Zona1_Pinggiran":
+                return "Zona 1 — Pinggiran Desa";
+            case "Level2_Zona2_Pinggiran":
+                return "Zona 2 — Bantaran Sungai";
+            case "Level3_Zona3_BalaiDesa":
+                return "Zona 3 — Alun-Alun Balai Desa";
+            default:
+                return sceneName;
         }
-    }
-
-    private static Text CreateText(Transform parent, string name, string content, int fontSize,
-        TextAnchor alignment, Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
-    {
-        GameObject textObj = new GameObject(name, typeof(RectTransform), typeof(Text));
-        textObj.transform.SetParent(parent, false);
-
-        RectTransform rect = textObj.GetComponent<RectTransform>();
-        rect.anchorMin = anchor;
-        rect.anchorMax = anchor;
-        rect.pivot = anchor;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = sizeDelta;
-
-        Text text = textObj.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (text.font == null)
-        {
-            text.font = Font.CreateDynamicFontFromOSFont("Arial", fontSize);
-        }
-
-        text.text = content;
-        text.fontSize = fontSize;
-        text.alignment = alignment;
-        text.color = Color.white;
-
-        Shadow shadow = textObj.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-        shadow.effectDistance = new Vector2(2f, -2f);
-
-        return text;
-    }
-
-    private static Button CreateButton(Transform parent, string name, string label, int fontSize,
-        Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
-    {
-        GameObject buttonObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        buttonObj.transform.SetParent(parent, false);
-
-        RectTransform rect = buttonObj.GetComponent<RectTransform>();
-        rect.anchorMin = anchor;
-        rect.anchorMax = anchor;
-        rect.pivot = anchor;
-        rect.anchoredPosition = anchoredPosition;
-        rect.sizeDelta = sizeDelta;
-
-        Image image = buttonObj.GetComponent<Image>();
-        image.color = new Color(0.16f, 0.42f, 0.26f, 1f);
-
-        Button button = buttonObj.GetComponent<Button>();
-        button.targetGraphic = image;
-
-        Text text = CreateText(buttonObj.transform, "Label", label, fontSize, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), Vector2.zero, sizeDelta);
-        RectTransform textRect = text.GetComponent<RectTransform>();
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(8f, 0f);
-        textRect.offsetMax = new Vector2(-8f, 0f);
-
-        return button;
     }
 }

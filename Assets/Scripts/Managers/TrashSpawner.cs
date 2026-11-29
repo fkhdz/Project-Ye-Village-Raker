@@ -150,6 +150,11 @@ public class TrashSpawner : MonoBehaviour
     [Tooltip("Offset XZ acak saat spawn agar penempatan terlihat natural.")]
     public float spawnOffsetJitter = 0.35f;
 
+    [Header("Kuota Per Zona (Mode ZonaQuota)")]
+    [Min(0)] public int zona1Target = 7;
+    [Min(0)] public int zona2Target = 14;
+    [Min(0)] public int zona3Target = 7;
+
     // ---------------- Hook Modul 17: progres pembersihan Zona 2 ----------------
     public static event System.Action<int> OnZona2TrashCleaned;
     public int Zona2CleanedCount { get; private set; }
@@ -630,9 +635,9 @@ public class TrashSpawner : MonoBehaviour
 
     private void SpawnInitialPopulation()
     {
-        int z1 = SpawnQuota(1, 7);
-        int z2 = SpawnQuota(2, 14);
-        int z3 = SpawnQuota(3, 7);
+        int z1 = SpawnQuota(1, zona1Target);
+        int z2 = SpawnQuota(2, zona2Target);
+        int z3 = SpawnQuota(3, zona3Target);
 
         Debug.Log("[TrashSpawner] Populasi awal: Zona1=" + z1 + ", Zona2=" + z2 + ", Zona3=" + z3 +
                   " | total aktif=" + CountActiveTrash() + " / " + EffectiveMax);
@@ -930,11 +935,24 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 
-    private static int PickRespawnZone()
+    private int PickRespawnZone()
     {
-        float roll = Random.value;
-        if (roll < 0.25f) return 1;
-        if (roll < 0.75f) return 2;
+        int w1 = (zona1Target > 0 && zona1SpawnPoints != null && zona1SpawnPoints.Length > 0) ? zona1Target : 0;
+        int w2 = (zona2Target > 0 && zona2SpawnPoints != null && zona2SpawnPoints.Length > 0) ? zona2Target : 0;
+        int w3 = (zona3Target > 0 && zona3SpawnPoints != null && zona3SpawnPoints.Length > 0) ? zona3Target : 0;
+        int total = w1 + w2 + w3;
+
+        if (total <= 0)
+        {
+            if (zona2SpawnPoints != null && zona2SpawnPoints.Length > 0) return 2;
+            if (zona1SpawnPoints != null && zona1SpawnPoints.Length > 0) return 1;
+            if (zona3SpawnPoints != null && zona3SpawnPoints.Length > 0) return 3;
+            return 2;
+        }
+
+        int roll = Random.Range(0, total);
+        if (roll < w1) return 1;
+        if (roll < w1 + w2) return 2;
         return 3;
     }
 

@@ -565,12 +565,13 @@ public static class Level1VillageHorizonBuilder
         }
         if (walls == null) return;
 
-        SetWall(walls, "Wall_West", new Vector3(-32.5f, 2.5f, 0f), new Vector3(1f, 8f, 68f));
-        SetWall(walls, "Wall_East", new Vector3(32.5f, 2.5f, 0f), new Vector3(1f, 8f, 68f));
-        SetWall(walls, "Wall_South", new Vector3(0f, 2.5f, -32.5f), new Vector3(68f, 8f, 1f));
-        SetWall(walls, "Wall_North_Left", new Vector3(-17f, 2.5f, 32.5f), new Vector3(27f, 8f, 1f));
-        SetWall(walls, "Wall_North_Right", new Vector3(17f, 2.5f, 32.5f), new Vector3(27f, 8f, 1f));
-        Debug.Log("[VillagePolish] Batas fisik dipindahkan ke balik bukit dekat; celah jalur Exit Zona 2 tetap terbuka.");
+        SetWall(walls, "Wall_West", new Vector3(-30.3f, 2.5f, 0f), new Vector3(1f, 8f, 62f));
+        SetWall(walls, "Wall_East", new Vector3(30.3f, 2.5f, 0f), new Vector3(1f, 8f, 62f));
+        SetWall(walls, "Wall_South", new Vector3(0f, 2.5f, -30.3f), new Vector3(62f, 8f, 1f));
+        SetWall(walls, "Wall_North_Left", new Vector3(-17f, 2.5f, 30.3f), new Vector3(27f, 8f, 1f));
+        SetWall(walls, "Wall_North_Right", new Vector3(17f, 2.5f, 30.3f), new Vector3(27f, 8f, 1f));
+        SetWall(walls, "Wall_North_GateBack", new Vector3(0f, 2.5f, 30.2f), new Vector3(8f, 8f, 1f));
+        Debug.Log("[VillagePolish] Batas fisik diselaraskan tepat di tepi Ground (+/-30) dan belakang portal Exit Zona 2 tertutup aman.");
     }
 
     private static void SetWall(Transform parent, string name, Vector3 pos, Vector3 size)

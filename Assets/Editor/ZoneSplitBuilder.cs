@@ -106,24 +106,72 @@ public static class ZoneSplitBuilder
             if (gate.gateId == "Zone3")
             {
                 gate.targetSceneName = Level3Name;
+                // Penyelarasan Modul 19B: pertahankan posisi ujung utara area hijau bila sudah digeser oleh Phase19BFixTool.
+                if (gate.transform.position.z < 40f)
+                {
+                    gate.transform.position = new Vector3(0f, 0f, 50.5f);
+                }
                 EditorUtility.SetDirty(gate);
             }
         }
 
-        CreateExit(story, "Exit_To_Zona3", new Vector3(2f, 1.5f, 27.5f), new Vector3(12f, 4f, 3f),
-            Level3Name, "Lanjut ke Zona 3", true, false);
+        // Penyelarasan Modul 19B: portal berada di ujung utara (Z = 54) dengan requiredGateId "Zone3".
+        CreateExit(story, "Exit_To_Zona3", new Vector3(0f, 1.5f, 54f), new Vector3(12f, 4f, 3f),
+            Level3Name, "Lanjut ke Zona 3", true, false, "Zone3");
 
         Transform back = CreateExit(story, "Exit_Back_To_Zone1", new Vector3(0f, 1.5f, -47f), new Vector3(8f, 4f, 3f),
             Level1Name, "Kembali ke Zona 1", false, true);
 
         ConfigureSpawner(scene, false, true, false);
+        TrashSpawner spawner = FindFirst<TrashSpawner>(scene);
+        if (spawner != null)
+        {
+            spawner.zona1Target = 0;
+            spawner.zona2Target = 16;
+            spawner.zona3Target = 0;
+            spawner.maxActiveTrash = 24;
+            spawner.maxTrashOnMap = 24;
+            EditorUtility.SetDirty(spawner);
+        }
+
+        UIManager ui = FindFirst<UIManager>(scene);
+        if (ui != null)
+        {
+            ui.targetPoin = 750;
+            ui.showTotalGoal = true;
+            EditorUtility.SetDirty(ui);
+        }
+
+        ShopManager shop = FindFirst<ShopManager>(scene);
+        if (shop != null)
+        {
+            shop.sellRenovasi = false;
+            EditorUtility.SetDirty(shop);
+        }
+
+        GameManager gm = FindFirst<GameManager>(scene);
+        if (gm != null)
+        {
+            gm.allowBalaiDesaVictory = false;
+            EditorUtility.SetDirty(gm);
+        }
+
         EditorSceneManager.SaveScene(scene);
-        Debug.Log("[ZoneSplit] " + Level2Name + " disimpan (Zona 3 dihapus, portal ke Zona 1 & 3 ditambahkan).");
+        Debug.Log("[ZoneSplit] " + Level2Name + " disimpan (selaras Modul 19B: Zona 3 dihapus, portal utara, spawner/UI/Shop/GM Zona 2).");
     }
 
     private static void ConfigureLevel3()
     {
         Scene scene = EditorSceneManager.OpenScene(Level3Path, OpenSceneMode.Single);
+
+        // Penyelarasan Modul 19C: Level 3 sudah menjadi scene mandiri (Zona3_BalaiDesa prefab + Ground_Zona3_Grass).
+        // Jangan timpa atau pindahkan Kades / portal kembali jika arsitektur mandiri sudah terpasang.
+        if (FindByName(scene, "Zona3_BalaiDesa") != null || FindByName(scene, "Ground_Zona3_Grass") != null)
+        {
+            Debug.Log("[ZoneSplit] " + Level3Name + " sudah memakai arsitektur mandiri Modul 19C; dilewati agar tidak menimpa.");
+            return;
+        }
+
         Transform story = FindOrCreateRoot(scene, StoryRoot);
 
         DestroyByPath(scene, StoryRoot + "|Zone2_IntroTrigger");
@@ -186,7 +234,7 @@ public static class ZoneSplitBuilder
     }
 
     private static Transform CreateExit(Transform parent, string name, Vector3 position, Vector3 size,
-        string target, string label, bool requireAccess, bool showSign)
+        string target, string label, bool requireAccess, bool showSign, string requiredGateId = "")
     {
         Transform found = parent.Find(name);
         GameObject go;
@@ -212,6 +260,10 @@ public static class ZoneSplitBuilder
         marker.targetSceneName = target;
         marker.portalLabel = label;
         marker.requireZoneAccess = requireAccess;
+        if (!string.IsNullOrEmpty(requiredGateId))
+        {
+            marker.requiredGateId = requiredGateId;
+        }
         marker.loadOnEnter = false;
         marker.requireTargetScore = false;
         EditorUtility.SetDirty(marker);

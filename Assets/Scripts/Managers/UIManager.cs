@@ -52,8 +52,8 @@ public class UIManager : MonoBehaviour
     private int builtQueueCapacity = -1;
     private bool inventoryEventBound;
 
-    // Tinggi panel HUD diperbesar agar deretan 7 slot tidak menimpa banner B3.
-    private const float HudPanelHeight = 256f;
+    // Tinggi panel HUD diperbesar agar slot antrean & hint/nama sampah multi-baris tidak tumpang tindih dengan banner B3.
+    private const float HudPanelHeight = 282f;
     private const float QueueSlotSize = 40f;
     private const float QueueReadySlotSize = 44f;
     private const float QueueSlotSpacing = 5f;
@@ -389,26 +389,30 @@ public class UIManager : MonoBehaviour
 
         // Progress hint
         progressHintText = CreateUIText(hudPanel.transform, "HUD_ProgressHint", "\u2605 Siap Renovasi Balai Desa!",
-            new Vector2(0f, 1f), new Vector2(20f, -74f), new Vector2(350f, 22f), 16, TextAnchor.MiddleLeft);
+            new Vector2(0f, 1f), new Vector2(20f, -74f), new Vector2(350f, 38f), 14, TextAnchor.UpperLeft);
         progressHintText.color = HexColor("#FFD54F");
         progressHintText.fontStyle = FontStyle.Bold;
+        progressHintText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        progressHintText.verticalOverflow = VerticalWrapMode.Truncate;
         progressHintText.gameObject.SetActive(false);
 
         // Kapasitas tas
         hudCapacityText = CreateUIText(hudPanel.transform, "HUD_Capacity", "Tas: 0 / 1",
-            new Vector2(0f, 1f), new Vector2(20f, -100f), new Vector2(350f, 30f), 22, TextAnchor.MiddleLeft);
+            new Vector2(0f, 1f), new Vector2(20f, -114f), new Vector2(350f, 28f), 22, TextAnchor.MiddleLeft);
         hudCapacityText.color = Color.white;
         hudCapacityText.fontStyle = FontStyle.Bold;
 
         // Sampah teratas (siap buang) - Modul 18A: kini menampilkan nama + kategori
         hudTopTrashText = CreateUIText(hudPanel.transform, "HUD_TopTrash", "Siap Buang: -",
-            new Vector2(0f, 1f), new Vector2(20f, -132f), new Vector2(350f, 26f), 20, TextAnchor.MiddleLeft);
+            new Vector2(0f, 1f), new Vector2(20f, -146f), new Vector2(350f, 38f), 17, TextAnchor.UpperLeft);
         hudTopTrashText.color = HexColor("#B0BEC5");
         hudTopTrashText.fontStyle = FontStyle.Bold;
+        hudTopTrashText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        hudTopTrashText.verticalOverflow = VerticalWrapMode.Truncate;
 
         // Modul 18A (BUG-05): judul baris antrean tas
         queueTitleText = CreateUIText(hudPanel.transform, "HUD_QueueTitle", "Antrean Tas (Urutan Buang):",
-            new Vector2(0f, 1f), new Vector2(20f, -160f), new Vector2(350f, 18f), 14, TextAnchor.MiddleLeft);
+            new Vector2(0f, 1f), new Vector2(20f, -186f), new Vector2(350f, 18f), 14, TextAnchor.MiddleLeft);
         queueTitleText.color = HexColor("#90A4AE");
         queueTitleText.fontStyle = FontStyle.Bold;
 
@@ -423,14 +427,16 @@ public class UIManager : MonoBehaviour
         warnRect.anchorMax = new Vector2(1f, 0f);
         warnRect.pivot = new Vector2(0.5f, 1f);
         warnRect.anchoredPosition = new Vector2(0f, -4f);
-        warnRect.sizeDelta = new Vector2(0f, 32f);
+        warnRect.sizeDelta = new Vector2(0f, 38f);
         b3WarningPanel.GetComponent<Image>().color = new Color(0.8f, 0.1f, 0.1f, 0.85f);
 
         Text warnText = CreateUIText(b3WarningPanel.transform, "B3WarnText",
             "\u26A0 BAWA B3: Gerak Lambat (-40%)! Beli Sarung Tangan di Toko",
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(370f, 28f), 13, TextAnchor.MiddleCenter);
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(366f, 34f), 12, TextAnchor.MiddleCenter);
         warnText.color = Color.white;
         warnText.fontStyle = FontStyle.Bold;
+        warnText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        warnText.verticalOverflow = VerticalWrapMode.Truncate;
         b3WarningText = warnText;
         b3WarningPanel.SetActive(false);
     }
@@ -445,7 +451,7 @@ public class UIManager : MonoBehaviour
         queueRowRect.anchorMin = new Vector2(0f, 1f);
         queueRowRect.anchorMax = new Vector2(0f, 1f);
         queueRowRect.pivot = new Vector2(0f, 1f);
-        queueRowRect.anchoredPosition = new Vector2(20f, -182f);
+        queueRowRect.anchoredPosition = new Vector2(20f, -208f);
         queueRowRect.sizeDelta = new Vector2(350f, 48f);
 
         HorizontalLayoutGroup layout = queueRow.GetComponent<HorizontalLayoutGroup>();
@@ -466,7 +472,7 @@ public class UIManager : MonoBehaviour
         if (hudPanel == null) return;
 
         queueReadyMarker = CreateUIText(hudPanel.transform, "HUD_QueueReadyMarker", "\u25B2",
-            new Vector2(0f, 1f), new Vector2(20f, -232f), new Vector2(48f, 14f), 13, TextAnchor.MiddleCenter);
+            new Vector2(0f, 1f), new Vector2(20f, -258f), new Vector2(48f, 14f), 13, TextAnchor.MiddleCenter);
         queueReadyMarker.color = HexColor("#FFF59D");
         queueReadyMarker.fontStyle = FontStyle.Bold;
         queueReadyMarker.gameObject.SetActive(false);

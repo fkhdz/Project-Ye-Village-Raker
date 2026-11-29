@@ -21,6 +21,9 @@ public class ZoneExitMarker : MonoBehaviour
     [Tooltip("Jika true, portal hanya bisa dipakai setelah akses zona berikutnya terbuka.")]
     public bool requireZoneAccess = true;
 
+    [Tooltip("ID gate yang harus terbuka di StoryFlow/StoryProgress jika requireZoneAccess aktif.")]
+    public string requiredGateId = "Zone2";
+
     [Header("Metode Transisi")]
     [Tooltip("Jika true, langsung pindah scene saat menyentuh trigger. Jika false, butuh menekan tombol [E].")]
     public bool loadOnEnter = false;
@@ -58,7 +61,7 @@ public class ZoneExitMarker : MonoBehaviour
         isPlayerInside = true;
         OnPlayerEnter?.Invoke(); // Event sesuai spesifikasi prompt 4.7
 
-        if (requireZoneAccess && StoryFlow.Instance != null && !StoryFlow.Instance.IsLevelExitAllowed)
+        if (!HasZoneAccess())
         {
             UIManager.instance?.ClearInteractionPrompt("ZoneExit");
             return;
@@ -92,7 +95,7 @@ public class ZoneExitMarker : MonoBehaviour
     private void Update()
     {
         if (loadOnEnter || !isPlayerInside) return;
-        if (requireZoneAccess && StoryFlow.Instance != null && !StoryFlow.Instance.IsLevelExitAllowed) return;
+        if (!HasZoneAccess()) return;
         if (StoryProgress.IsGameplayInputBlocked) return;
 
         if (Input.GetKeyDown(KeyCode.E))
@@ -101,14 +104,39 @@ public class ZoneExitMarker : MonoBehaviour
         }
     }
 
+    private bool HasZoneAccess()
+    {
+        if (!requireZoneAccess) return true;
+
+        string gateKey = string.IsNullOrEmpty(requiredGateId) ? "Zone2" : requiredGateId;
+        if (StoryFlow.Instance != null)
+        {
+            return StoryFlow.Instance.IsGateUnlocked(gateKey);
+        }
+
+        if (gateKey == "Zone2") return StoryProgress.zone2GateUnlocked && StoryProgress.zone1FollowUpDone;
+        if (gateKey == "Zone3") return StoryProgress.zone3GateUnlocked;
+        return false;
+    }
+
+    private string GetGateDisplayName()
+    {
+        string gateKey = string.IsNullOrEmpty(requiredGateId) ? "Zone2" : requiredGateId;
+        if (gateKey == "Zone2") return "Zona 2";
+        if (gateKey == "Zone3") return "Zona 3";
+        return gateKey;
+    }
+
     /// <summary>
     /// Memvalidasi syarat dan memuat scene tujuan jika valid.
     /// </summary>
     public void TryExecuteExit()
     {
-        if (requireZoneAccess && StoryFlow.Instance != null && !StoryFlow.Instance.IsLevelExitAllowed)
+        if (!HasZoneAccess())
         {
-            UIManager.instance?.ShowFeedback("Beli akses Gate Zona 2 terlebih dahulu.", new Color(1f, 0.45f, 0.4f));
+            UIManager.instance?.ShowFeedback(
+                "Buka Gerbang " + GetGateDisplayName() + " terlebih dahulu.",
+                new Color(1f, 0.45f, 0.4f));
             return;
         }
 

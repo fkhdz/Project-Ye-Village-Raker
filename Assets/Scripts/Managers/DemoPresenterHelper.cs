@@ -86,7 +86,8 @@ public class DemoPresenterHelper : MonoBehaviour
         Zona2WaterPurificationController water = UnityEngine.Object.FindFirstObjectByType<Zona2WaterPurificationController>();
         if (water == null)
         {
-            ShowToast("[DEMO] Kontroler purifikasi air Zona 2 belum siap.", HexColor("#FF5252"));
+            Debug.Log("[DemoPresenter] Fitur purifikasi air tidak tersedia di zona ini.");
+            ShowToast("[DEMO] Purifikasi air SDG 6 hanya tersedia di Zona 2.", HexColor("#FFB74D"));
             return;
         }
 
@@ -254,13 +255,26 @@ public class DemoPresenterHelper : MonoBehaviour
 
     private void HandleTeleportOrVictory()
     {
+        bool allowBalaiDesa = GameManager.instance != null && GameManager.instance.allowBalaiDesaVictory;
         bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         if (shiftHeld)
         {
-            if (GameManager.instance != null)
+            if (allowBalaiDesa)
             {
                 GameManager.instance.TriggerVictory();
             }
+            else
+            {
+                Debug.Log("[DemoPresenter] Shortcut Victory dinonaktifkan di luar Zona 3.");
+                ShowToast("Shortcut Victory hanya aktif di Zona 3 (Balai Desa).", HexColor("#FFB74D"));
+            }
+            return;
+        }
+
+        if (!allowBalaiDesa)
+        {
+            Debug.Log("[DemoPresenter] Teleport Balai Desa dilewati karena berada di luar Zona 3.");
+            ShowToast("Balai Desa berada di Zona 3 (Level3_Zona3_BalaiDesa).", HexColor("#FFB74D"));
             return;
         }
 

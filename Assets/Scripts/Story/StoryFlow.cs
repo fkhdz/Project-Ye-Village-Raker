@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,12 +11,19 @@ public class StoryFlow : MonoBehaviour
     public DialogueManager dialogueManager;
     public string levelSceneName = "Level1_Zona1_Pinggiran";
 
+    private const string Level2SceneName = "Level2_Zona2_Pinggiran";
+    private const string Level3SceneName = "Level3_Zona3_BalaiDesa";
+
     private GameObject tutorialRoot;
     private float tutorialOpenTime;
 
-    public bool IsLevelExitAllowed
+    public bool IsLevelExitAllowed => IsGateUnlocked("Zone2");
+
+    public bool IsGateUnlocked(string gateId)
     {
-        get { return StoryProgress.zone2GateUnlocked && StoryProgress.zone1FollowUpDone; }
+        if (gateId == "Zone2") return StoryProgress.zone2GateUnlocked && StoryProgress.zone1FollowUpDone;
+        if (gateId == "Zone3") return StoryProgress.zone3GateUnlocked;
+        return false;
     }
 
     private void Awake()
@@ -39,13 +47,41 @@ public class StoryFlow : MonoBehaviour
             if (StoryProgress.openingRequested && !StoryProgress.openingDone)
             {
                 StoryProgress.openingRequested = false;
-                dialogueManager?.Play("Opening", OnOpeningComplete);
+                if (dialogueManager != null)
+                {
+                    dialogueManager.Play("Opening", OnOpeningComplete);
+                }
+                else
+                {
+                    OnOpeningComplete();
+                }
+            }
+            else if (!StoryProgress.openingRequested && !StoryProgress.openingDone)
+            {
+                // Safeguard direct playtest dari Unity Editor tanpa melewati MainMenu:
+                // hindari softlock agar dialog Tetua Zona 1 dan Gate Zona 2 tetap bisa diselesaikan.
+                StoryProgress.openingDone = true;
+                StoryProgress.tutorialDone = true;
             }
             else if (StoryProgress.openingDone && !StoryProgress.tutorialDone)
             {
                 StartTutorial();
             }
         }
+        else if (sceneName == Level2SceneName && !StoryProgress.zone2IntroDone)
+        {
+            StartCoroutine(PlayZoneIntroDelayed("Zona2", 0.35f));
+        }
+        else if (sceneName == Level3SceneName && !StoryProgress.zone3IntroDone)
+        {
+            StartCoroutine(PlayZoneIntroDelayed("Zona3", 0.35f));
+        }
+    }
+
+    private IEnumerator PlayZoneIntroDelayed(string sequenceId, float delaySeconds)
+    {
+        yield return new WaitForSeconds(delaySeconds);
+        TryZoneIntro(sequenceId);
     }
 
     private void OnDestroy()
@@ -109,7 +145,7 @@ public class StoryFlow : MonoBehaviour
 
         if (sequenceId == "Zona2")
         {
-            if (!StoryProgress.zone2GateUnlocked || StoryProgress.zone2IntroDone) return;
+            if (StoryProgress.zone2IntroDone) return;
             StoryProgress.zone2IntroDone = true;
             dialogueManager.Play("Zona2", () => ShowFeedback("Zona 2: waspadai sampah B3 tanpa sarung tangan.",
                 new Color(1f, 0.78f, 0.52f), 4f));
@@ -118,7 +154,7 @@ public class StoryFlow : MonoBehaviour
 
         if (sequenceId == "Zona3")
         {
-            if (!StoryProgress.zone3GateUnlocked || StoryProgress.zone3IntroDone) return;
+            if (StoryProgress.zone3IntroDone) return;
             StoryProgress.zone3IntroDone = true;
             dialogueManager.Play("Zona3", () => ShowFeedback("Zona 3: area Balai Desa. Bersihkan sampah yang menumpuk.",
                 new Color(0.65f, 1f, 0.72f), 4f));

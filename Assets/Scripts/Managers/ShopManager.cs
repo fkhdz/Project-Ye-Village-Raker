@@ -76,6 +76,8 @@ public class ShopManager : MonoBehaviour
 
     private void Start()
     {
+        ResolveGerobakVisual();
+
         if (shopUIPanel == null)
         {
             BuildShopUI();
@@ -91,6 +93,58 @@ public class ShopManager : MonoBehaviour
         ColorUtility.TryParseHtmlString("#1565C0", out labelColor);
         // Modul 14: teks ringkas + tinggi 2.35 agar tidak tersenggol daun palem.
         WorldLabelBillboard.CreateLabel(transform, "TOKO TETUA [E]", labelColor, new Vector3(0f, 2.35f, 0f));
+    }
+
+    private GameObject ResolveGerobakVisual()
+    {
+        if (gerobakVisual != null)
+        {
+            return gerobakVisual;
+        }
+
+        Transform playerRoot = null;
+        if (playerController != null)
+        {
+            playerRoot = playerController.transform;
+        }
+        else if (playerInventory != null)
+        {
+            playerRoot = playerInventory.transform;
+        }
+        else
+        {
+            GameObject taggedPlayer = GameObject.FindWithTag("Player");
+            if (taggedPlayer != null)
+            {
+                playerRoot = taggedPlayer.transform;
+            }
+        }
+
+        if (playerRoot == null)
+        {
+            return null;
+        }
+
+        Transform[] children = playerRoot.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+        {
+            if (children[i].name == "GerobakVisual")
+            {
+                gerobakVisual = children[i].gameObject;
+                return gerobakVisual;
+            }
+        }
+
+        for (int i = 0; i < children.Length; i++)
+        {
+            if (children[i].name.IndexOf("Gerobak", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                gerobakVisual = children[i].gameObject;
+                return gerobakVisual;
+            }
+        }
+
+        return null;
     }
 
     private void Update()
@@ -294,12 +348,13 @@ public class ShopManager : MonoBehaviour
 
         playerInventory.maxCapacity = 7;
 
-        if (gerobakVisual != null)
+        GameObject visual = ResolveGerobakVisual();
+        if (visual != null)
         {
-            gerobakVisual.SetActive(true);
+            visual.SetActive(true);
         }
 
-        PlayUpgradeVFX(gerobakVisual != null ? gerobakVisual.transform : null);
+        PlayUpgradeVFX(visual != null ? visual.transform : (playerController != null ? playerController.transform : null));
         UIManager.instance?.ShowFeedback("Upgrade Berhasil: Gerobak (Kapasitas 7)!", new Color(0.4f, 0.85f, 0.4f));
         Debug.Log("[Shop] Gerobak dibeli. Kapasitas tas menjadi 7.");
         RefreshShopUI();
