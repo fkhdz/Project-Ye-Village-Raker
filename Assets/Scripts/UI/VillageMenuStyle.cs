@@ -87,9 +87,98 @@ public static class VillageMenuStyle
         return panel;
     }
 
+    public static void ApplyCrispBorder(RectTransform target, Color borderColor, float thickness = 3f,
+        float inset = 0f, string containerName = "CrispBorder")
+    {
+        if (target == null) return;
+        RemoveLegacyOutlines(target);
+
+        RectTransform border = BorderChild(target, containerName);
+        if (!border.TryGetComponent<LayoutElement>(out var layout)) layout = border.gameObject.AddComponent<LayoutElement>();
+        layout.ignoreLayout = true;
+        if (border.TryGetComponent<Graphic>(out var oldFill)) { oldFill.raycastTarget = false; oldFill.enabled = false; }
+        border.anchorMin = Vector2.zero;
+        border.anchorMax = Vector2.one;
+        border.anchoredPosition3D = Vector3.zero;
+        border.offsetMin = new Vector2(inset, inset);
+        border.offsetMax = new Vector2(-inset, -inset);
+
+        float t = Mathf.Max(0f, thickness);
+        Strip("Top", Vector2.up, Vector2.one, new Vector2(.5f, 1f), new Vector2(0f, t));
+        Strip("Bottom", Vector2.zero, Vector2.right, new Vector2(.5f, 0f), new Vector2(0f, t));
+        // Stop at the horizontal strips: translucent corners get exactly one coat.
+        Strip("Left", Vector2.zero, Vector2.up, new Vector2(0f, .5f), new Vector2(t, -2f * t));
+        Strip("Right", Vector2.right, Vector2.one, new Vector2(1f, .5f), new Vector2(t, -2f * t));
+
+        void Strip(string name, Vector2 min, Vector2 max, Vector2 pivot, Vector2 size)
+        {
+            RectTransform edge = BorderChild(border, name);
+            edge.anchorMin = min;
+            edge.anchorMax = max;
+            edge.pivot = pivot;
+            edge.sizeDelta = size;
+            edge.anchoredPosition3D = Vector3.zero;
+            if (!edge.TryGetComponent<Image>(out var image)) image = edge.gameObject.AddComponent<Image>();
+            image.enabled = true;
+            image.color = borderColor;
+            image.raycastTarget = false;
+        }
+    }
+
+    private static RectTransform BorderChild(RectTransform parent, string name)
+    {
+        Transform existing = parent.Find(name);
+        RectTransform child;
+        if (existing != null) child = existing is RectTransform rect ? rect : existing.gameObject.AddComponent<RectTransform>();
+        else
+        {
+            child = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            child.SetParent(parent, false);
+        }
+        child.localRotation = Quaternion.identity;
+        child.localScale = Vector3.one;
+        if (!child.gameObject.activeSelf) child.gameObject.SetActive(true);
+        return child;
+    }
+
+    private static void RemoveLegacyOutlines(RectTransform target)
+    {
+        if (!target.TryGetComponent<Outline>(out _)) return;
+        foreach (var outline in target.GetComponents<Outline>())
+        {
+            if (Application.isPlaying)
+            {
+                if (!outline.enabled) continue;
+                outline.enabled = false; // Destroy is deferred until the end of the frame.
+                Object.Destroy(outline);
+            }
+            else Object.DestroyImmediate(outline);
+        }
+    }
+
+    // A toast or FIFO slot changes colour without rebuilding its four strips or their layout.
+    internal static void TintCrispBorder(RectTransform target, Color color)
+    {
+        Transform border = target.Find("CrispBorder");
+        if (border == null) return;
+        for (int i = 0; i < border.childCount; i++)
+            if (border.GetChild(i).TryGetComponent<Image>(out var image)) image.color = color;
+    }
+
+    public static void ApplyVillageFrame(RectTransform target, bool doubleLine = true)
+    {
+        if (target == null) return;
+        if (target.Find("InnerTrim") is RectTransform oldTrim) RemoveLegacyOutlines(oldTrim);
+        ApplyCrispBorder(target, GoldAccent, 3f, 0f, "CrispBorder_Outer");
+        if (doubleLine)
+            ApplyCrispBorder(target, new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, .45f), 1.5f, 7f, "CrispBorder_Inner");
+        else if (target.Find("CrispBorder_Inner") is Transform inner)
+            inner.gameObject.SetActive(false);
+    }
+
     public static GameObject CreateFramedCard(Transform parent, string name, Vector2 sizeDelta, bool useEmeraldTint = false)
     {
-        GameObject outer = new GameObject(name + "_OuterFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
+        GameObject outer = new GameObject(name + "_OuterFrame", typeof(RectTransform), typeof(Image));
         outer.transform.SetParent(parent, false);
 
         RectTransform outerRect = outer.GetComponent<RectTransform>();
@@ -103,12 +192,9 @@ public static class VillageMenuStyle
         outerImg.color = useEmeraldTint ? InnerCardColor : CardColor;
         outerImg.raycastTarget = true;
 
-        Outline goldBorder = outer.GetComponent<Outline>();
-        goldBorder.effectColor = GoldAccent;
-        goldBorder.effectDistance = new Vector2(2.5f, -2.5f);
-
-        GameObject innerBorder = new GameObject("InnerTrim", typeof(RectTransform), typeof(Image), typeof(Outline));
+        GameObject innerBorder = new GameObject("InnerTrim", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
         innerBorder.transform.SetParent(outer.transform, false);
+        innerBorder.GetComponent<LayoutElement>().ignoreLayout = true;
         RectTransform innerRect = innerBorder.GetComponent<RectTransform>();
         innerRect.anchorMin = Vector2.zero;
         innerRect.anchorMax = Vector2.one;
@@ -119,10 +205,7 @@ public static class VillageMenuStyle
         innerImg.color = useEmeraldTint ? CardColor : InnerCardColor;
         innerImg.raycastTarget = false;
 
-        Outline softBorder = innerBorder.GetComponent<Outline>();
-        softBorder.effectColor = new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.35f);
-        softBorder.effectDistance = new Vector2(1f, -1f);
-
+        ApplyVillageFrame(outerRect);
         return outer;
     }
 
@@ -145,7 +228,7 @@ public static class VillageMenuStyle
 
     public static GameObject CreateBadge(Transform parent, string name, string text, Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
     {
-        GameObject badge = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Outline));
+        GameObject badge = new GameObject(name, typeof(RectTransform), typeof(Image));
         badge.transform.SetParent(parent, false);
 
         RectTransform rect = badge.GetComponent<RectTransform>();
@@ -159,9 +242,7 @@ public static class VillageMenuStyle
         img.color = BadgeBgColor;
         img.raycastTarget = false;
 
-        Outline outline = badge.GetComponent<Outline>();
-        outline.effectColor = new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.55f);
-        outline.effectDistance = new Vector2(1.2f, -1.2f);
+        ApplyCrispBorder(rect, new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.55f), 2f, 0f, "CrispBorder_Outer");
 
         TextMeshProUGUI label = CreateTMPText(badge.transform, "BadgeLabel", text, 17f,
             TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, sizeDelta,
@@ -229,7 +310,7 @@ public static class VillageMenuStyle
         Vector2 sizeDelta,
         ButtonVariant variant)
     {
-        GameObject buttonObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
+        GameObject buttonObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         buttonObj.transform.SetParent(parent, false);
 
         RectTransform rect = buttonObj.GetComponent<RectTransform>();
@@ -245,11 +326,10 @@ public static class VillageMenuStyle
         image.color = Color.white;
         image.raycastTarget = true;
 
-        Outline outline = buttonObj.GetComponent<Outline>();
-        outline.effectColor = variant == ButtonVariant.Primary
+        Color borderColor = variant == ButtonVariant.Primary
             ? TitleGold
             : new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.65f);
-        outline.effectDistance = new Vector2(1.5f, -1.5f);
+        ApplyCrispBorder(rect, borderColor, 2f, 0f, "CrispBorder_Outer");
 
         Button button = buttonObj.GetComponent<Button>();
         button.targetGraphic = image;

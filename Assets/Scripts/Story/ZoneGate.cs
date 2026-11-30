@@ -18,6 +18,7 @@ public class ZoneGate : MonoBehaviour
     public GameObject lockedSign;
     public GameObject unlockedSign;
     public float transitionDelay = 0.9f;
+    [SerializeField] private ZoneGateVisuals gateVisuals;
 
     private static readonly Color UnlockedBgColor = new Color(0.12f, 0.45f, 0.2f, 0.92f);
     private static readonly Color NeedElderBgColor = new Color(0.72f, 0.24f, 0.08f, 0.92f);
@@ -37,21 +38,22 @@ public class ZoneGate : MonoBehaviour
     private RectTransform unlockedSignBgRect;
     private bool signsCached;
 
-    private int lastVisualState = -1;
+    private GateVisualState? lastVisualState;
     private string lastVisualBannerText = "";
 
     private void Awake()
     {
         BoxCollider col = GetComponent<BoxCollider>();
         if (col != null) col.isTrigger = true;
+        if (gateVisuals == null) gateVisuals = GetComponent<ZoneGateVisuals>();
         CacheSigns();
-        RefreshVisuals(true);
+        RefreshVisuals(true, instant: true);
     }
 
     private void Start()
     {
         CacheSigns();
-        RefreshVisuals(true);
+        RefreshVisuals(true, instant: true);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -160,7 +162,7 @@ public class ZoneGate : MonoBehaviour
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxBuy);
         }
 
-        RefreshVisuals(true);
+        RefreshVisuals(true, instant: false);
         UIManager.instance?.ClearInteractionPrompt("ZoneGate_" + gateId);
         UIManager.instance?.ShowFeedback(
             "Gerbang " + zoneLabel + " terbuka! (-" + price + " Poin)",
@@ -199,6 +201,11 @@ public class ZoneGate : MonoBehaviour
                 unlockedSignBg = bg.GetComponent<Image>();
                 unlockedSignBgRect = bg.GetComponent<RectTransform>();
             }
+        }
+        if (gateVisuals != null)
+        {
+            gateVisuals.MountBanner(lockedSign);
+            gateVisuals.MountBanner(unlockedSign);
         }
     }
 
@@ -247,22 +254,24 @@ public class ZoneGate : MonoBehaviour
         return tmp;
     }
 
-    private void RefreshVisuals(bool force)
+    private void RefreshVisuals(bool force, bool instant = false)
     {
         bool unlocked = IsUnlocked();
         bool hasPrereq = HasPrerequisite();
         int balance = ScoreManager.instance != null ? ScoreManager.instance.currentPoin : 0;
 
-        int stateCode;
-        if (unlocked) stateCode = 3;
-        else if (!hasPrereq) stateCode = 0;
-        else if (balance < price) stateCode = 1;
-        else stateCode = 2;
+        GateVisualState state;
+        if (unlocked) state = GateVisualState.Unlocked;
+        else if (!hasPrereq) state = GateVisualState.LockedNeedElder;
+        else if (balance < price) state = GateVisualState.LockedInsufficientPoints;
+        else state = GateVisualState.ReadyToUnlock;
 
-        if (!force && stateCode == lastVisualState) return;
-        lastVisualState = stateCode;
+        if (!force && state == lastVisualState) return;
+        lastVisualState = state;
 
         if (barrier != null) barrier.SetActive(!unlocked);
+        // Gapura_Visual_P21B is a sibling: collision stops immediately, the frame and leaves stay visible.
+        if (gateVisuals != null) gateVisuals.ApplyState(state, instant);
         if (lockedSign != null) lockedSign.SetActive(!unlocked);
         if (unlockedSign != null) unlockedSign.SetActive(unlocked);
 
@@ -270,19 +279,19 @@ public class ZoneGate : MonoBehaviour
         string bannerText;
         Color bannerColor;
 
-        switch (stateCode)
+        switch (state)
         {
-            case 3:
+            case GateVisualState.Unlocked:
                 bannerText = prefix + " — TERBUKA";
                 bannerColor = UnlockedBgColor;
                 ApplySignStyle(unlockedSignText, unlockedSignBg, unlockedSignBgRect, bannerText, bannerColor);
                 break;
-            case 0:
+            case GateVisualState.LockedNeedElder:
                 bannerText = prefix + " — BICARA KE TETUA DULU";
                 bannerColor = NeedElderBgColor;
                 ApplySignStyle(lockedSignText, lockedSignBg, lockedSignBgRect, bannerText, bannerColor);
                 break;
-            case 1:
+            case GateVisualState.LockedInsufficientPoints:
                 bannerText = prefix + " — BUTUH " + price + " POIN";
                 bannerColor = NeedPointsBgColor;
                 ApplySignStyle(lockedSignText, lockedSignBg, lockedSignBgRect, bannerText, bannerColor);

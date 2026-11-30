@@ -67,7 +67,7 @@ public class ShopManager : MonoBehaviour
     private static readonly string[] ItemNames =
     {
         "Kantong (Kapasitas 3)",
-        "Sepatu Boots (Kecepatan 7.5)",
+        "Sepatu Boots (Cepat + Kebal Lumpur)",
         "Sarung Tangan (Kebal Slow B3)",
         "Gerobak (Kapasitas 7)",
         "Mesin Kompos (+10 Organik)",
@@ -566,28 +566,44 @@ public class ShopManager : MonoBehaviour
         UnityAction[] actions = { BuyKantong, BuyBoots, BuySarungTangan, BuyGerobak, BuyMesinKompos, BuyMesinPress, BuyRenovasiBalaiDesa };
         int count = 0;
         for (int i = 0; i < actions.Length; i++) if (IsItemAllowed(i)) count++;
-        Transform card = VillageMenuStyle.CreateFramedCard(shopUIPanel.transform, "ShopCard", new Vector2(800, 220 + 58 * count), true).transform;
+        // Canvas reference: 1920×1080. At 720p the footer still has 16 screen pixels above it
+        // and over 18 between its bottom edge and the inner frame.
+        const float cardWidth = 760f, padding = 38f, titleHeight = 48f, titleGap = 6f;
+        const float saldoHeight = 34f, listGap = 14f, rowHeight = 46f, rowGap = 8f;
+        const float footerGap = 24f, closeHeight = 44f, offerWidth = 184f, offerInset = 14f;
+        const float contentWidth = cardWidth - 2f * padding;
+        const float saldoTop = padding + titleHeight + titleGap;
+        const float listTop = saldoTop + saldoHeight + listGap;
+        float listHeight = count * rowHeight + Mathf.Max(0, count - 1) * rowGap;
+        float cardHeight = listTop + listHeight + footerGap + closeHeight + padding;
+        Transform card = VillageMenuStyle.CreateFramedCard(shopUIPanel.transform, "ShopCard", new Vector2(cardWidth, cardHeight), true).transform;
         Vector2 top = new Vector2(.5f, 1f);
-        VillageMenuStyle.CreateTMPText(card, "Title", "TOKO TETUA DESA", 40, TextAlignmentOptions.Center, top,
-            new Vector2(0, -48), new Vector2(720, 58), VillageMenuStyle.TitleGold, FontStyles.Bold);
-        pointsText = VillageMenuStyle.CreateBadge(card, "Saldo", "Saldo: 0 poin", top, new Vector2(0, -102),
-            new Vector2(250, 36)).GetComponentInChildren<TextMeshProUGUI>();
+        VillageMenuStyle.CreateTMPText(card, "Title", "TOKO TETUA DESA", 38f, TextAlignmentOptions.Center, top,
+            Vector2.down * (padding + titleHeight / 2f), new Vector2(contentWidth, titleHeight), VillageMenuStyle.TitleGold, FontStyles.Bold);
+        pointsText = VillageMenuStyle.CreateBadge(card, "Saldo", "Saldo: 0 poin", top, Vector2.down * (saldoTop + saldoHeight / 2f),
+            new Vector2(250f, saldoHeight)).GetComponentInChildren<TextMeshProUGUI>();
         int row = 0;
         for (int i = 0; i < actions.Length; i++)
         {
             if (!IsItemAllowed(i)) continue;
-            Button button = VillageMenuStyle.CreateStyledButton(card, "Item_" + i, ItemNames[i], 23, top,
-                new Vector2(0, -159 - 58 * row++), new Vector2(704, 48), VillageMenuStyle.ButtonVariant.Secondary);
+            float rowCenter = listTop + rowHeight / 2f + row++ * (rowHeight + rowGap);
+            Button button = VillageMenuStyle.CreateStyledButton(card, "Item_" + i, ItemNames[i], 19f, top,
+                Vector2.down * rowCenter, new Vector2(contentWidth, rowHeight), VillageMenuStyle.ButtonVariant.Secondary);
             var label = button.GetComponentInChildren<TextMeshProUGUI>();
             label.alignment = TextAlignmentOptions.MidlineLeft;
-            label.rectTransform.offsetMax = new Vector2(-205, -4);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 15f;
+            label.fontSizeMax = 19f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.rectTransform.offsetMin = new Vector2(16f, 4f);
+            label.rectTransform.offsetMax = new Vector2(-(offerInset + offerWidth + 16f), -4f);
             itemLabels[i] = VillageMenuStyle.CreateBadge(button.transform, "Offer", "BELI", new Vector2(1, .5f),
-                new Vector2(-106, 0), new Vector2(184, 30)).GetComponentInChildren<TextMeshProUGUI>();
+                Vector2.left * (offerInset + offerWidth / 2f), new Vector2(offerWidth, 30f)).GetComponentInChildren<TextMeshProUGUI>();
             itemButtons[i] = button;
             button.onClick.AddListener(actions[i]);
         }
-        VillageMenuStyle.CreateStyledButton(card, "CloseButton", "TUTUP  [Esc]", 22, new Vector2(.5f, 0),
-            new Vector2(0, 42), new Vector2(250, 48), VillageMenuStyle.ButtonVariant.Primary).onClick.AddListener(CloseShop);
+        VillageMenuStyle.CreateStyledButton(card, "CloseButton", "TUTUP [Esc]", 22f, new Vector2(.5f, 0),
+            Vector2.up * (padding + closeHeight / 2f), new Vector2(250f, closeHeight), VillageMenuStyle.ButtonVariant.Primary).onClick.AddListener(CloseShop);
         shopUIPanel.SetActive(false);
     }
 }

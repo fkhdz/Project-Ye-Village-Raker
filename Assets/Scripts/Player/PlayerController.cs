@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 #if UNITY_EDITOR
 using Input = VillageEditorInput;
@@ -18,6 +19,24 @@ public class PlayerController : MonoBehaviour
     public float moveSpeed = 5f;
     public float turnSmoothTime = 0.1f;
     public bool isSlowed = false;
+
+    [Header("Mud Hazard")]
+    [Range(0f, 1f)] public float mudSlowMultiplier = 0.50f;
+    private readonly HashSet<MudPuddleHazard> activeMudPuddles = new HashSet<MudPuddleHazard>();
+    public bool IsInMud => activeMudPuddles.Count > 0;
+    private bool SlowedByMud => IsInMud && !HasMudProtection();
+
+    // BuyBoots sets the base speed to 7.5; GameSession restores that same value on arrival.
+    public bool HasMudProtection() => moveSpeed >= 7.5f;
+
+    public void EnterMud(MudPuddleHazard puddle)
+    {
+        if (isActiveAndEnabled && puddle != null) activeMudPuddles.Add(puddle);
+    }
+
+    public void ExitMud(MudPuddleHazard puddle) => activeMudPuddles.Remove(puddle);
+
+    private void OnDisable() => activeMudPuddles.Clear();
 
     [Header("Audio Langkah Kaki")]
     [Tooltip("Jeda antar suara langkah saat berjalan (detik).")]
@@ -91,6 +110,7 @@ public class PlayerController : MonoBehaviour
             if (isMoving)
             {
                 anim.speed = isSlowed ? 0.75f : (moveSpeed > 5.01f ? Mathf.Clamp(moveSpeed / 5f, 1f, 1.3f) : 1f);
+                if (SlowedByMud) anim.speed *= Mathf.Lerp(0.3f, 1f, mudSlowMultiplier);
             }
             else
             {
@@ -128,6 +148,11 @@ public class PlayerController : MonoBehaviour
 
         // Kecepatan aktual: debuff B3 mengurangi 40% kecepatan.
         float currentSpeed = isSlowed ? moveSpeed * 0.6f : moveSpeed;
+        if (SlowedByMud)
+        {
+            // Keep the B3 penalty and a walkable floor, without ever accelerating a slower player.
+            currentSpeed = Mathf.Clamp(currentSpeed * Mathf.Clamp01(mudSlowMultiplier), Mathf.Min(1.8f, currentSpeed), currentSpeed);
+        }
 
         if (inputDirection.sqrMagnitude >= 0.01f && cam != null)
         {

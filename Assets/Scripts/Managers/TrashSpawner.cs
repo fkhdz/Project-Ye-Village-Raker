@@ -674,6 +674,10 @@ public class TrashSpawner : MonoBehaviour
 
         for (int zone = 1; zone <= 3; zone++)
         {
+            int target = zone == 1 ? zona1Target : zone == 2 ? zona2Target : zona3Target;
+            int total = counts[zone, 0] + counts[zone, 1] + counts[zone, 2];
+            if (target <= 0 && total == 0) continue;
+
             Debug.Log("[TrashSpawner] Zona " + zone + " -> Organik=" + counts[zone, 0] +
                       ", Anorganik=" + counts[zone, 1] + ", B3=" + counts[zone, 2]);
         }

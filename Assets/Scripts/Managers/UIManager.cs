@@ -47,7 +47,7 @@ public class UIManager : MonoBehaviour
     private TextMeshProUGUI queueTitleText;
     private TextMeshProUGUI queueReadyMarker;
     private readonly List<Image> queueSlotBackgrounds = new List<Image>();
-    private readonly List<Outline> queueSlotOutlines = new List<Outline>();
+    private static readonly Color EmptySlotBorder = new Color(1f, 1f, 1f, 0.15f);
     private readonly List<TextMeshProUGUI> queueSlotLabels = new List<TextMeshProUGUI>();
     private readonly List<TrashInventory.TrashQueueSlotInfo> queueBuffer =
         new List<TrashInventory.TrashQueueSlotInfo>();
@@ -71,7 +71,7 @@ public class UIManager : MonoBehaviour
     private GameObject toastPanel;
     private TextMeshProUGUI toastText;
     private CanvasGroup toastCanvasGroup;
-    private Outline toastOutline;
+    private RectTransform toastBorderTarget;
     private Coroutine toastCoroutine;
 
     // --- Canvas runtime ---
@@ -302,8 +302,8 @@ public class UIManager : MonoBehaviour
             toastRect.sizeDelta = new Vector2(width, Mathf.Max(54f, toastText.preferredHeight + 18f));
         }
 
-        if (toastOutline != null)
-            toastOutline.effectColor = color;
+        if (toastBorderTarget != null)
+            VillageMenuStyle.TintCrispBorder(toastBorderTarget, color);
 
         toastCanvasGroup.alpha = 1f;
         toastPanel.SetActive(true);
@@ -399,14 +399,15 @@ public class UIManager : MonoBehaviour
             hudPanel.SetActive(true);
             for (int i = hudPanel.transform.childCount - 1; i >= 0; i--)
             {
-                Destroy(hudPanel.transform.GetChild(i).gameObject);
+                Transform child = hudPanel.transform.GetChild(i);
+                child.SetParent(null, false); // Don't reuse a border already queued for destruction.
+                Destroy(child.gameObject);
             }
             if (hudPanel.GetComponent<Image>() == null) hudPanel.AddComponent<Image>();
-            if (hudPanel.GetComponent<Outline>() == null) hudPanel.AddComponent<Outline>();
         }
         else
         {
-            hudPanel = new GameObject("HUD_Panel", typeof(RectTransform), typeof(Image), typeof(Outline));
+            hudPanel = new GameObject("HUD_Panel", typeof(RectTransform), typeof(Image));
             hudPanel.transform.SetParent(runtimeCanvas.transform, false);
         }
 
@@ -420,9 +421,7 @@ public class UIManager : MonoBehaviour
         Image hudBg = hudPanel.GetComponent<Image>();
         hudBg.color = VillageMenuStyle.InnerCardColor;
 
-        Outline hudOutline = hudPanel.GetComponent<Outline>();
-        hudOutline.effectColor = VillageMenuStyle.GoldAccent;
-        hudOutline.effectDistance = new Vector2(2f, -2f);
+        VillageMenuStyle.ApplyCrispBorder(hudRect, VillageMenuStyle.GoldAccent, 3f);
 
         // Poin text
         string initialScore = showTotalGoal ? ("Poin: 0 / " + targetPoin) : "Poin: 0";
@@ -498,6 +497,7 @@ public class UIManager : MonoBehaviour
         warnRect.anchoredPosition = new Vector2(0f, -4f);
         warnRect.sizeDelta = new Vector2(0f, 38f);
         b3WarningPanel.GetComponent<Image>().color = new Color(0.8f, 0.1f, 0.1f, 0.85f);
+        VillageMenuStyle.ApplyCrispBorder(warnRect, new Color(1f, 0.65f, 0.48f), 2.5f);
 
         b3WarningText = CreateUIText(b3WarningPanel.transform, "B3WarnText",
             "\u26A0 BAWA B3: Gerak Lambat (-40%)! Beli Sarung Tangan di Toko",
@@ -564,20 +564,17 @@ public class UIManager : MonoBehaviour
         }
 
         queueSlotBackgrounds.Clear();
-        queueSlotOutlines.Clear();
         queueSlotLabels.Clear();
 
         for (int i = 0; i < capacity; i++)
         {
-            GameObject slot = new GameObject("QueueSlot_" + (i + 1), typeof(RectTransform), typeof(Image), typeof(Outline), typeof(LayoutElement));
+            GameObject slot = new GameObject("QueueSlot_" + (i + 1), typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             slot.transform.SetParent(queueRowRect, false);
 
             Image bg = slot.GetComponent<Image>();
             bg.color = new Color(0x2C / 255f, 0x31 / 255f, 0x3A / 255f, 0.65f);
 
-            Outline outline = slot.GetComponent<Outline>();
-            outline.effectColor = new Color(1f, 1f, 1f, 0.15f);
-            outline.effectDistance = new Vector2(1f, -1f);
+            VillageMenuStyle.ApplyCrispBorder(bg.rectTransform, EmptySlotBorder, 2f);
 
             LayoutElement layoutElement = slot.GetComponent<LayoutElement>();
             layoutElement.preferredWidth = QueueSlotSize;
@@ -591,7 +588,6 @@ public class UIManager : MonoBehaviour
             label.fontSizeMin = 10f;
 
             queueSlotBackgrounds.Add(bg);
-            queueSlotOutlines.Add(outline);
             queueSlotLabels.Add(label);
         }
 
@@ -631,7 +627,6 @@ public class UIManager : MonoBehaviour
             bool isReady = filled && i == 0;
 
             Image bg = queueSlotBackgrounds[i];
-            Outline outline = queueSlotOutlines[i];
             TextMeshProUGUI label = queueSlotLabels[i];
             LayoutElement layoutElement = bg.GetComponent<LayoutElement>();
 
@@ -648,8 +643,7 @@ public class UIManager : MonoBehaviour
                 label.text = "";
             }
 
-            outline.effectColor = isReady ? HexColor("#FFF59D") : new Color(1f, 1f, 1f, 0.15f);
-            outline.effectDistance = isReady ? new Vector2(2f, -2f) : new Vector2(1f, -1f);
+            VillageMenuStyle.TintCrispBorder(bg.rectTransform, isReady ? HexColor("#FFF59D") : EmptySlotBorder);
 
             if (layoutElement != null)
             {
@@ -698,7 +692,7 @@ public class UIManager : MonoBehaviour
     {
         if (runtimeCanvas == null) return;
 
-        promptPanel = new GameObject("Prompt_Panel", typeof(RectTransform), typeof(Image), typeof(Outline));
+        promptPanel = new GameObject("Prompt_Panel", typeof(RectTransform), typeof(Image));
         promptPanel.transform.SetParent(runtimeCanvas.transform, false);
         RectTransform prRect = promptPanel.GetComponent<RectTransform>();
         prRect.anchorMin = new Vector2(0.5f, 0f);
@@ -710,9 +704,7 @@ public class UIManager : MonoBehaviour
         Image prBg = promptPanel.GetComponent<Image>();
         prBg.color = new Color(10f / 255f, 15f / 255f, 22f / 255f, 0.88f);
 
-        Outline prOutline = promptPanel.GetComponent<Outline>();
-        prOutline.effectColor = new Color(1f, 0.84f, 0.25f, 0.55f);
-        prOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        VillageMenuStyle.ApplyCrispBorder(prRect, new Color(1f, 0.84f, 0.25f, 0.55f), 2.5f);
 
         promptText = CreateUIText(promptPanel.transform, "PromptText", "",
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(610f, 52f), 22,
@@ -742,7 +734,7 @@ public class UIManager : MonoBehaviour
         toastCanvasGroup.blocksRaycasts = false;
         toastCanvasGroup.interactable = false;
 
-        GameObject bgObj = new GameObject("ToastBG", typeof(RectTransform), typeof(Image), typeof(Outline));
+        GameObject bgObj = new GameObject("ToastBG", typeof(RectTransform), typeof(Image));
         bgObj.transform.SetParent(toastPanel.transform, false);
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
         bgRect.anchorMin = Vector2.zero;
@@ -751,9 +743,8 @@ public class UIManager : MonoBehaviour
         bgRect.offsetMax = Vector2.zero;
         bgObj.GetComponent<Image>().color = new Color(0.05f, 0.08f, 0.12f, 0.90f);
 
-        toastOutline = bgObj.GetComponent<Outline>();
-        toastOutline.effectColor = new Color(1f, 0.84f, 0.25f, 0.9f);
-        toastOutline.effectDistance = new Vector2(2f, -2f);
+        toastBorderTarget = bgRect;
+        VillageMenuStyle.ApplyCrispBorder(bgRect, new Color(1f, 0.84f, 0.25f, 0.9f), 2.5f);
 
         toastText = CreateUIText(bgObj.transform, "ToastText", "",
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(464f, 30f), 24,
