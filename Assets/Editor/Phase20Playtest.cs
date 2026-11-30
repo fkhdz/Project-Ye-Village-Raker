@@ -196,6 +196,101 @@ public static class Phase20Playtest
         }
         Need(!DialogueManager.Instance.IsOpen, id + " harus ditutup"); Pass(id + " — " + lines.Length + " baris, nama/teks dalam layar");
     }
+    static IEnumerator HudSizes()
+    {
+        foreach (var size in new[] { (1920u, 1080u), (1280u, 720u) })
+        {
+            PlayModeWindow.SetCustomRenderingResolution(size.Item1, size.Item2, "HUD " + size.Item1 + "x" + size.Item2);
+            yield return Delay(.35);
+            Need(Screen.width == size.Item1 && Screen.height == size.Item2,
+                "Game View bukan " + size.Item1 + "x" + size.Item2 + " (aktual " + Screen.width + "x" + Screen.height + ")");
+            yield return HudLayout(size.Item1 + "x" + size.Item2);
+            Pass("HUD TMP layout — " + size.Item1 + "x" + size.Item2);
+        }
+
+        sizeIndex.SetValue(view, OriginalSize);
+        yield return Delay(.25);
+    }
+
+    static IEnumerator HudLayout(string suffix)
+    {
+        var canvasGo = GameObject.Find("UIManager_Canvas");
+        Need(canvasGo != null && canvasGo.GetComponent<Canvas>().enabled, "UIManager_Canvas tidak aktif saat cek HUD " + suffix);
+        Transform hud = canvasGo.transform.Find("HUD_Panel");
+        Need(hud != null, "HUD_Panel tidak ditemukan");
+
+        UIManager ui = Object.FindFirstObjectByType<UIManager>();
+        Need(ui != null && ScoreManager.instance != null, "UIManager/ScoreManager tidak ada");
+
+        int oldPoints = Points;
+        string oldHint = ui.targetReachedHint;
+        try
+        {
+            ScoreManager.instance.currentPoin = ui.targetPoin;
+            ui.targetReachedHint = "Target Zona 2 Tercapai! Buka Gerbang Utara [E] (300 Poin)";
+            yield return null;
+
+            var hintField = typeof(UIManager).GetField("progressHintText", BindingFlags.Instance | BindingFlags.NonPublic);
+            var hint = hintField != null ? hintField.GetValue(ui) as TextMeshProUGUI : null;
+            Need(hint != null && hint.gameObject.activeInHierarchy && hint.text == ui.targetReachedHint,
+                "Hint terpanjang tidak tampil di HUD " + suffix);
+
+            Canvas.ForceUpdateCanvases();
+            Layout(hud);
+            CheckHudContainment((RectTransform)hud, suffix);
+            yield return Shot("HUD-" + suffix);
+        }
+        finally
+        {
+            ScoreManager.instance.currentPoin = oldPoints;
+            ui.targetReachedHint = oldHint;
+        }
+
+        yield return null;
+    }
+
+    static void CheckHudContainment(RectTransform hud, string suffix)
+    {
+        Vector3[] corners = new Vector3[4];
+        hud.GetWorldCorners(corners);
+        Vector2 min = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
+        Vector2 max = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
+        Rect hudRect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+
+        var texts = hud.GetComponentsInChildren<TextMeshProUGUI>()
+            .Where(t => t != null && t.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(t.text))
+            .ToArray();
+
+        var rendered = new List<(string name, Rect rect)>();
+        foreach (var text in texts)
+        {
+            text.ForceMeshUpdate();
+            Bounds bounds = text.textBounds;
+            Vector2 bmin = RectTransformUtility.WorldToScreenPoint(null, text.transform.TransformPoint(bounds.min));
+            Vector2 bmax = RectTransformUtility.WorldToScreenPoint(null, text.transform.TransformPoint(bounds.max));
+            Rect glyphRect = Rect.MinMaxRect(bmin.x, bmin.y, bmax.x, bmax.y);
+
+            Need(glyphRect.xMin >= hudRect.xMin - 1f && glyphRect.xMax <= hudRect.xMax + 1f
+                && glyphRect.yMin >= hudRect.yMin - 1f && glyphRect.yMax <= hudRect.yMax + 1f,
+                "Teks HUD keluar kartu " + suffix + ": " + text.name + " " + glyphRect + " vs " + hudRect);
+            rendered.Add((text.name, glyphRect));
+        }
+
+        for (int i = 0; i < rendered.Count; i++)
+        {
+            for (int j = i + 1; j < rendered.Count; j++)
+            {
+                Rect intersection = Rect.MinMaxRect(
+                    Mathf.Max(rendered[i].rect.xMin, rendered[j].rect.xMin),
+                    Mathf.Max(rendered[i].rect.yMin, rendered[j].rect.yMin),
+                    Mathf.Min(rendered[i].rect.xMax, rendered[j].rect.xMax),
+                    Mathf.Min(rendered[i].rect.yMax, rendered[j].rect.yMax));
+                Need(intersection.width <= 1f || intersection.height <= 1f,
+                    "Teks HUD tumpang tindih " + suffix + ": " + rendered[i].name + " vs " + rendered[j].name);
+            }
+        }
+    }
+
     static IEnumerator MenuSizes(bool pause)
     {
         if (pause) { yield return Tap(KeyCode.Escape); Need(PauseMenu.isPaused, "Esc pause"); }
@@ -218,6 +313,8 @@ public static class Phase20Playtest
         yield return Interact(Shop.transform.position + Shop.transform.forward * .55f + Vector3.up * .12f);
         Need(Shop.IsShopOpen && Time.timeScale==0 && Cursor.visible, "Toko tidak terbuka");
         Need(!GameObject.Find("UIManager_Canvas").GetComponent<Canvas>().enabled, "HUD menutupi toko");
+        int shopGuard = Points; yield return Tap(KeyCode.F9);
+        Need(Points == shopGuard, "Shortcut demo bocor saat toko");
         Layout(Shop.shopUIPanel.transform);
         Need((GameObject.Find("Item_6") != null) == (Zone == 3), "Filter renovasi");
     }
@@ -315,10 +412,17 @@ public static class Phase20Playtest
     {
         yield return Delay(.5); Need(Zone==0,"MainMenu"); audioId=AudioManager.Instance.GetInstanceID();
         Need(AudioManager.Instance.bgmSource.clip && AudioManager.Instance.bgmSource.volume>0,"BGM MainMenu");
-        yield return MenuSizes(false); Click("PlayButton"); yield return Arrive(1); yield return Dialog("Opening");
+        yield return MenuSizes(false); Click("PlayButton"); yield return Arrive(1);
+        yield return Wait(() => DialogueManager.Instance && DialogueManager.Instance.IsOpen, "dialog Opening");
+        int dialogGuard = Points; yield return Tap(KeyCode.F9);
+        Need(Points == dialogGuard, "Shortcut demo bocor saat dialog");
+        yield return Dialog("Opening");
         Need(StoryProgress.tutorialPanelOpen && Cursor.visible,"Tutorial sesudah opening dan kursor bebas"); Layout(GameObject.Find("TutorialOverlay").transform); yield return Shot("Tutorial-Zona1");
+        int tutorialGuard = Points; yield return Tap(KeyCode.F9);
+        Need(Points == tutorialGuard, "Shortcut demo bocor saat tutorial");
         yield return Delay(.4); yield return Tap(KeyCode.Space); Need(StoryProgress.tutorialDone,"Tutorial selesai");
         yield return Movement("Z1"); Boundaries(); yield return MenuSizes(true);
+        yield return HudSizes();
         GameObject.Find("Exit_To_Zona2").GetComponent<ZoneExitMarker>().TryExecuteExit(); yield return Delay(.2); Need(Zone==1,"Bypass sebelum gate 150");
         yield return Interact(Shop.transform.position+Shop.transform.forward*.55f+Vector3.up*.12f); yield return Dialog("Zona1");
         yield return Demo(true); yield return Pick(All<TrashItem>().First(t=>t.CompareTag("Organik"))); yield return Sort(true);
@@ -352,6 +456,11 @@ public static class Phase20Playtest
         var gm=GameManager.instance; Vector3 hall=gm.balaiDesaRusak.transform.position + Vector3.up*1.6f;
         yield return Overview("Plaza-sebelum", hall + new Vector3(9,7,-16), hall);
         yield return Funds(1500); yield return ShopOpen(); yield return Shot("Shop-Z3"); int prior=Points; Click("Item_6");
+        yield return null;
+        Need(gm.IsVictory && !gm.IsVictoryPanelVisible, "Panel victory muncul sebelum jeda sinematik");
+        Need(UIManager.instance != null && UIManager.instance.IsToastVisible, "Toast renovasi tidak terlihat");
+        Need(UIManager.instance.ToastMessage == "BALAI DESA BERHASIL DIRENOVASI!", "Teks toast renovasi salah");
+        Need(GameObject.Find("UIManager_Canvas").GetComponent<Canvas>().enabled, "Kanvas HUD mati saat toast selebrasi");
         yield return Overview("Plaza-sesudah", hall + new Vector3(9,7,-16), hall);
         yield return Wait(()=>gm.victoryPanelUI && gm.victoryPanelUI.activeInHierarchy,"Victory");
         Need(gm.IsVictory && Points==prior-1500 && gm.balaiDesaMegah.activeSelf && !gm.balaiDesaRusak.activeSelf && !gm.trashSpawner.isSpawning,"Renovasi asli");

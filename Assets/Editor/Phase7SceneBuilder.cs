@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -80,11 +81,11 @@ public static class Phase7SceneBuilder
         }
 
         // 4. Buat teks Poin (top-left)
-        Text scoreText = CreateText(hudPanel.transform, "ScoreText", "Poin: 0", 32, TextAnchor.UpperLeft,
+        TextMeshProUGUI scoreText = CreateText(hudPanel.transform, "ScoreText", "Poin: 0", 32, TextAlignmentOptions.TopLeft,
             new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(300f, 50f));
 
         // 5. Buat teks Kapasitas (top-left, di bawah Poin)
-        Text capacityText = CreateText(hudPanel.transform, "CapacityText", "Tas: 0 / 1", 28, TextAnchor.UpperLeft,
+        TextMeshProUGUI capacityText = CreateText(hudPanel.transform, "CapacityText", "Tas: 0 / 1", 28, TextAlignmentOptions.TopLeft,
             new Vector2(0f, 1f), new Vector2(32f, -90f), new Vector2(300f, 40f));
 
         // 6. Pasang UIManager di Canvas HUD
@@ -120,13 +121,13 @@ public static class Phase7SceneBuilder
             victoryImage.color = new Color(0f, 0.1f, 0f, 0.92f);
 
             // Teks Victory
-            Text victoryText = CreateText(victoryPanel.transform, "VictoryText", "KEMENANGAN!", 72, TextAnchor.MiddleCenter,
+            TextMeshProUGUI victoryText = CreateText(victoryPanel.transform, "VictoryText", "KEMENANGAN!", 72, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(800f, 120f));
             victoryText.color = new Color(1f, 0.9f, 0.3f);
-            victoryText.fontStyle = FontStyle.Bold;
+            victoryText.fontStyle = FontStyles.Bold;
 
             // Teks subtitle
-            Text subtitleText = CreateText(victoryPanel.transform, "SubtitleText", "Balai Desa telah direnovasi!\nTekan ESC untuk keluar.", 28, TextAnchor.MiddleCenter,
+            TextMeshProUGUI subtitleText = CreateText(victoryPanel.transform, "SubtitleText", "Balai Desa telah direnovasi!\nTekan ESC untuk keluar.", 28, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0.4f), Vector2.zero, new Vector2(700f, 100f));
             subtitleText.color = Color.white;
 
@@ -168,16 +169,16 @@ public static class Phase7SceneBuilder
         return null;
     }
 
-    private static Text CreateText(Transform parent, string name, string content, int fontSize,
-        TextAnchor alignment, Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
+    private static TextMeshProUGUI CreateText(Transform parent, string name, string content, int fontSize,
+        TextAlignmentOptions alignment, Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
     {
         GameObject existing = parent.Find(name)?.gameObject;
         if (existing != null)
         {
-            return existing.GetComponent<Text>();
+            return existing.GetComponent<TextMeshProUGUI>();
         }
 
-        GameObject textObj = new GameObject(name, typeof(RectTransform), typeof(Text));
+        GameObject textObj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
         textObj.transform.SetParent(parent, false);
 
         RectTransform rect = textObj.GetComponent<RectTransform>();
@@ -187,21 +188,14 @@ public static class Phase7SceneBuilder
         rect.anchoredPosition = anchoredPosition;
         rect.sizeDelta = sizeDelta;
 
-        Text text = textObj.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (text.font == null)
-        {
-            text.font = Font.CreateDynamicFontFromOSFont("Arial", fontSize);
-        }
-
+        TextMeshProUGUI text = textObj.GetComponent<TextMeshProUGUI>();
+        text.font = VillageMenuStyle.LoadMenuFont();
         text.text = content;
         text.fontSize = fontSize;
         text.alignment = alignment;
         text.color = Color.white;
-
-        Shadow shadow = textObj.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-        shadow.effectDistance = new Vector2(2f, -2f);
+        text.outlineWidth = 0.1f;
+        text.outlineColor = new Color(0f, 0f, 0f, 0.85f);
 
         return text;
     }

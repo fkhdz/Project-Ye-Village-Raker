@@ -27,6 +27,12 @@ public class AudioManager : MonoBehaviour
 
     private bool victoryMusicActive;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Instance = null;
+    }
+
     private void Awake()
     {
         // Pola singleton dasar: hanya satu AudioManager yang aktif.

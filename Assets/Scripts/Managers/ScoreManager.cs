@@ -15,6 +15,12 @@ public class ScoreManager : MonoBehaviour
     public bool hasCompostMachine = false;
     public bool hasPressMachine = false;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        instance = null;
+    }
+
     private void Awake()
     {
         // Pola singleton dasar: hanya satu ScoreManager yang aktif.

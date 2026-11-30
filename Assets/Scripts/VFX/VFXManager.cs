@@ -22,6 +22,12 @@ public class VFXManager : MonoBehaviour
     [Tooltip("Efek besar saat Balai Desa direnovasi (victory).")]
     public GameObject vfxRenovation;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        instance = null;
+    }
+
     private void Awake()
     {
         // Pola singleton dasar: hanya satu VFXManager yang aktif.

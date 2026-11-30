@@ -47,6 +47,12 @@ public class DemoPresenterHelper : MonoBehaviour
             return;
         }
 
+        // Dialog, tutorial, toko, pause, dan victory semuanya memblokir shortcut demo.
+        if (StoryProgress.IsGameplayInputBlocked || Time.timeScale <= 0f)
+        {
+            return;
+        }
+
         // Hanya aktif di scene gameplay, bukan saat pause atau setelah victory.
         if (ScoreManager.instance == null)
         {

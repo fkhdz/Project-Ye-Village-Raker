@@ -399,16 +399,26 @@ public static class Phase20PolishTool
             }
             scene = EditorSceneManager.OpenScene(Level1Path);
             var bins = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TrashBin>()).ToArray();
+            bool addedRedBin = false;
             if (!bins.Any(b => b.acceptedTrashTag == "B3"))
             {
                 Transform yellow = bins.Single(b => b.acceptedTrashTag == "Anorganik").transform;
-                Transform green = bins.Single(b => b.acceptedTrashTag == "Organik").transform;
                 var red = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Shared/PF_Tong_Merah.prefab"), yellow.parent);
                 red.name = "Bin_Red";
-                red.transform.SetPositionAndRotation(yellow.position + (yellow.position - green.position), yellow.rotation);
+                red.transform.localRotation = yellow.localRotation;
                 red.transform.localScale = yellow.localScale;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(red);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(red.transform);
+                addedRedBin = true;
+            }
+
+            // Fase 20B: layout final TPS — dek 10 m (center X=0), tong di X -2.4 / 0 / +2.4
+            // dengan Z=0.9, serta mesin di X -3.6 / +3.6 dengan Z=2.3. Rumus/koordinat ini
+            // memakai satu sumber kebenaran yang sama dengan Phase20BHotfixTool.
+            bool tpsLayoutChanged = Phase20BHotfixTool.ApplyLevel1TpsLayout(scene);
+            if (addedRedBin || tpsLayoutChanged)
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
             }
             scene = EditorSceneManager.OpenScene(Level2Path);

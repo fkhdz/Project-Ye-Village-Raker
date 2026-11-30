@@ -16,8 +16,8 @@ public class Zona2WaterPurificationController : MonoBehaviour
     [SerializeField] private int trashTargetForFullClean = 12;
     [Tooltip("Kecepatan transisi kebersihan per detik (0.65 = ~1,5 detik untuk transisi penuh).")]
     [SerializeField] private float transitionSpeed = 0.65f;
-    [SerializeField] private Zona2WaterVisual waterVisual;
-    [SerializeField] private ParticleSystem cleanWaterSparkles;
+    [SerializeField] private Zona2WaterVisual waterVisual = null;
+    [SerializeField] private ParticleSystem cleanWaterSparkles = null;
 
     [Header("Emisi Partikel Kilau Air Bersih")]
     [Tooltip("Kebersihan minimum sebelum kilau air mulai muncul.")]

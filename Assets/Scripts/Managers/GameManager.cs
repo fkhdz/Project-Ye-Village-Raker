@@ -41,6 +41,19 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public bool IsVictory => victoryTriggered;
 
+    /// <summary>
+    /// True hanya setelah kartu Victory benar-benar tampil. Dipakai UIManager agar toast
+    /// selebrasi 1.8 detik tetap terbaca sebelum seluruh HUD ditutup.
+    /// </summary>
+    public bool IsVictoryPanelVisible { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        // Disable Domain Reload: buang referensi singleton dari sesi Play sebelumnya.
+        instance = null;
+    }
+
     private void Awake()
     {
         // Pola singleton dasar: hanya satu GameManager yang aktif.
@@ -63,6 +76,7 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
+        IsVictoryPanelVisible = false;
         ResolveSceneReferences();
 
         if (!victoryTriggered)
@@ -288,6 +302,15 @@ public class GameManager : MonoBehaviour
         VFXManager.instance?.PlayRenovationVFX(vfxPos + Vector3.up * 1.2f);
         yield return new WaitForSecondsRealtime(1.4f);
 
+        ShowVictoryPanel();
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        Time.timeScale = 0f;
+    }
+
+    private void ShowVictoryPanel()
+    {
         if (victoryPanelUI == null)
         {
             victoryPanelUI = BuildDefaultVictoryPanel();
@@ -298,12 +321,9 @@ public class GameManager : MonoBehaviour
         if (victoryPanelUI != null)
         {
             victoryPanelUI.SetActive(true);
+            IsVictoryPanelVisible = true;
             Debug.Log("[GameManager] Victory panel ditampilkan.");
         }
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-        Time.timeScale = 0f;
     }
 
     private void UpdateVictoryStats()
@@ -334,10 +354,15 @@ public class GameManager : MonoBehaviour
         return overlay;
     }
 
-    private void RestartGame() => GameSession.StartNewGame();
+    private void RestartGame()
+    {
+        IsVictoryPanelVisible = false;
+        GameSession.StartNewGame();
+    }
 
     private void ReturnToMainMenu()
     {
+        IsVictoryPanelVisible = false;
         Time.timeScale = 1f;
         PauseMenu.isPaused = false;
         SceneManager.LoadScene("MainMenu");

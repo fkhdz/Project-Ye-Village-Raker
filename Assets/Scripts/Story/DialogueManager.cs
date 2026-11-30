@@ -38,6 +38,7 @@ public class DialogueManager : MonoBehaviour
     private TextMeshProUGUI speakerText;
     private TextMeshProUGUI bodyText;
     private GameObject continueIndicator;
+    private TextMeshProUGUI continueText;
 
     private DialogueSequence currentSequence;
     private int currentLine;
@@ -54,6 +55,12 @@ public class DialogueManager : MonoBehaviour
     private CursorLockMode savedCursorLock;
     private bool savedCursorVisible;
     private bool controlsCaptured;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Instance = null;
+    }
 
     private void Awake()
     {
@@ -166,7 +173,12 @@ public class DialogueManager : MonoBehaviour
 
         if (continueIndicator != null)
         {
-            continueIndicator.SetActive(currentLine == currentSequence.lines.Length - 1);
+            bool lastLine = currentLine >= currentSequence.lines.Length - 1;
+            continueIndicator.SetActive(true);
+            if (continueText != null)
+            {
+                continueText.text = lastLine ? "Klik / [Spasi] Selesai" : "Klik / [Spasi] Lanjut";
+            }
         }
     }
 
@@ -310,14 +322,15 @@ public class DialogueManager : MonoBehaviour
         bodyText.outlineWidth = 0.1f;
         bodyText.outlineColor = TextOutlineColor;
 
+        // Teks petunjuk selalu tampil, digeser ke dalam agar tidak menabrak ornamen panah emas.
         continueIndicator = CreateRect("ContinueIndicator", panel.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-            new Vector2(-120f, 34f), new Vector2(240f, 32f));
+            new Vector2(-180f, 52f), new Vector2(310f, 30f));
         continueIndicator.GetComponent<RectTransform>().pivot = new Vector2(1f, 0f);
-        TextMeshProUGUI indicatorText = CreateText("Label", continueIndicator.transform, 22f,
-            TextAlignmentOptions.Right, HintColor, FontStyles.Normal, Vector2.zero, new Vector2(240f, 32f));
-        indicatorText.outlineWidth = 0.08f;
-        indicatorText.outlineColor = TextOutlineColor;
-        indicatorText.text = "Klik / Spasi";
+        continueText = CreateText("Label", continueIndicator.transform, 22f,
+            TextAlignmentOptions.Right, HintColor, FontStyles.Normal, Vector2.zero, new Vector2(310f, 30f));
+        continueText.outlineWidth = 0.08f;
+        continueText.outlineColor = TextOutlineColor;
+        continueText.text = "Klik / [Spasi] Lanjut";
 
         root.SetActive(false);
     }

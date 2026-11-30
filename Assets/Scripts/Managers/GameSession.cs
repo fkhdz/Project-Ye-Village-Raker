@@ -19,6 +19,13 @@ public static class GameSession
     public static bool HasPressMachine { get; set; } = false;
     public static bool HasGerobak { get; set; } = false;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession()
+    {
+        // Disable Domain Reload: sesi, poin, dan upgrade tidak boleh tertinggal dari Play sebelumnya.
+        ResetSession();
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Initialize()
     {

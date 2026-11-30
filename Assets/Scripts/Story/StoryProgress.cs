@@ -23,6 +23,13 @@ public static class StoryProgress
         }
     }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession()
+    {
+        // Disable Domain Reload: progres sesi lama tidak boleh terbawa ke Play berikutnya.
+        ResetAll();
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Initialize()
     {

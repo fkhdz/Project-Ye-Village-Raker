@@ -2,6 +2,7 @@ using System.Collections;
 #if UNITY_EDITOR
 using Input = VillageEditorInput;
 #endif
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -28,10 +29,10 @@ public class ZoneGate : MonoBehaviour
     private int lastPurchaseFrame = -1;
     private float nextRefreshTime;
 
-    private Text lockedSignText;
+    private TextMeshProUGUI lockedSignText;
     private Image lockedSignBg;
     private RectTransform lockedSignBgRect;
-    private Text unlockedSignText;
+    private TextMeshProUGUI unlockedSignText;
     private Image unlockedSignBg;
     private RectTransform unlockedSignBgRect;
     private bool signsCached;
@@ -180,7 +181,7 @@ public class ZoneGate : MonoBehaviour
 
         if (lockedSign != null)
         {
-            lockedSignText = lockedSign.GetComponentInChildren<Text>(true);
+            lockedSignText = ResolveSignLabel(lockedSign);
             Transform bg = lockedSign.transform.Find("BG");
             if (bg != null)
             {
@@ -191,7 +192,7 @@ public class ZoneGate : MonoBehaviour
 
         if (unlockedSign != null)
         {
-            unlockedSignText = unlockedSign.GetComponentInChildren<Text>(true);
+            unlockedSignText = ResolveSignLabel(unlockedSign);
             Transform bg = unlockedSign.transform.Find("BG");
             if (bg != null)
             {
@@ -199,6 +200,51 @@ public class ZoneGate : MonoBehaviour
                 unlockedSignBgRect = bg.GetComponent<RectTransform>();
             }
         }
+    }
+
+    private static TextMeshProUGUI ResolveSignLabel(GameObject sign)
+    {
+        TextMeshProUGUI label = sign.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label != null)
+        {
+            return label;
+        }
+
+        // Scene lama: ganti Text legacy tanpa menyisakan dua Graphic pada objek yang sama.
+        WorldLabelBillboard.NormalizeLegacyText(sign);
+        label = sign.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label != null)
+        {
+            return label;
+        }
+
+        Transform bg = sign.transform.Find("BG");
+        Transform parent = bg != null ? bg : sign.transform;
+        GameObject textObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObj.transform.SetParent(parent, false);
+
+        RectTransform rect = textObj.GetComponent<RectTransform>();
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(12f, 4f);
+        rect.offsetMax = new Vector2(-12f, -4f);
+
+        TextMeshProUGUI tmp = textObj.GetComponent<TextMeshProUGUI>();
+        TMP_FontAsset font = VillageMenuStyle.LoadMenuFont();
+        if (font != null) tmp.font = font;
+        tmp.fontSize = 36f;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 18f;
+        tmp.fontSizeMax = 36f;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = Color.white;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.overflowMode = TextOverflowModes.Overflow;
+        tmp.raycastTarget = false;
+        tmp.outlineWidth = 0.1f;
+        tmp.outlineColor = VillageMenuStyle.TextOutlineColor;
+        return tmp;
     }
 
     private void RefreshVisuals(bool force)
@@ -249,7 +295,7 @@ public class ZoneGate : MonoBehaviour
         }
     }
 
-    private void ApplySignStyle(Text label, Image bg, RectTransform bgRect, string text, Color color)
+    private void ApplySignStyle(TextMeshProUGUI label, Image bg, RectTransform bgRect, string text, Color color)
     {
         if (bg != null) bg.color = color;
         if (label != null && text != lastVisualBannerText)

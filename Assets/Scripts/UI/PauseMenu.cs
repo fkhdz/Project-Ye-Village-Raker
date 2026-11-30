@@ -20,6 +20,14 @@ public class PauseMenu : MonoBehaviour
 
     private TextMeshProUGUI zoneSubtitleText;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        // Disable Domain Reload: pause dari sesi Play sebelumnya tidak boleh ikut terbawa.
+        isPaused = false;
+        Time.timeScale = 1f;
+    }
+
     private void Start()
     {
         Time.timeScale = 1f;

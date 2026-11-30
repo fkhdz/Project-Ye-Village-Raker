@@ -9,8 +9,8 @@ using UnityEngine;
 public class B3DebuffVisualEffect : MonoBehaviour
 {
     [Header("Referensi")]
-    [SerializeField] private TrashInventory inventory;
-    [SerializeField] private ParticleSystem toxicMist;
+    [SerializeField] private TrashInventory inventory = null;
+    [SerializeField] private ParticleSystem toxicMist = null;
     [SerializeField] private Transform warningRing;
     [SerializeField] private Renderer warningRingRenderer;
 

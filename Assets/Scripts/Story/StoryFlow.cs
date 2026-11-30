@@ -20,6 +20,12 @@ public class StoryFlow : MonoBehaviour
     private GameObject tutorialRoot;
     private float tutorialOpenTime;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Instance = null;
+    }
+
     public bool IsLevelExitAllowed => IsGateUnlocked("Zone2");
 
     public bool IsGateUnlocked(string gateId)
