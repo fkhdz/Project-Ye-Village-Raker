@@ -13,6 +13,7 @@ public static class VillageMenuStyle
 
     public static readonly Color BackdropColor = HexColor("#08131A", 0.84f);
     public static readonly Color FullBackgroundColor = HexColor("#0A1612", 1f);
+    public static readonly Color PanelDark = new Color(0.08f, 0.11f, 0.09f, 0.92f);
     public static readonly Color CardColor = HexColor("#0F2027", 0.96f);
     public static readonly Color InnerCardColor = HexColor("#10241D", 0.96f);
     public static readonly Color BadgeBgColor = HexColor("#153028", 0.95f);
@@ -103,21 +104,27 @@ public static class VillageMenuStyle
         border.offsetMin = new Vector2(inset, inset);
         border.offsetMax = new Vector2(-inset, -inset);
 
-        float t = Mathf.Max(0f, thickness);
-        Strip("Top", Vector2.up, Vector2.one, new Vector2(.5f, 1f), new Vector2(0f, t));
-        Strip("Bottom", Vector2.zero, Vector2.right, new Vector2(.5f, 0f), new Vector2(0f, t));
+        float safeThickness = Mathf.Max(thickness, 2.2f);
+        Strip("Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -safeThickness), Vector2.zero);
+        Strip("Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+            Vector2.zero, new Vector2(0f, safeThickness));
         // Stop at the horizontal strips: translucent corners get exactly one coat.
-        Strip("Left", Vector2.zero, Vector2.up, new Vector2(0f, .5f), new Vector2(t, -2f * t));
-        Strip("Right", Vector2.right, Vector2.one, new Vector2(1f, .5f), new Vector2(t, -2f * t));
+        Strip("Left", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
+            new Vector2(0f, safeThickness), new Vector2(safeThickness, -safeThickness));
+        Strip("Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
+            new Vector2(-safeThickness, safeThickness), new Vector2(0f, -safeThickness));
 
-        void Strip(string name, Vector2 min, Vector2 max, Vector2 pivot, Vector2 size)
+        void Strip(string name, Vector2 min, Vector2 max, Vector2 pivot, Vector2 offsetMin, Vector2 offsetMax)
         {
             RectTransform edge = BorderChild(border, name);
             edge.anchorMin = min;
             edge.anchorMax = max;
             edge.pivot = pivot;
-            edge.sizeDelta = size;
-            edge.anchoredPosition3D = Vector3.zero;
+            edge.offsetMin = offsetMin;
+            edge.offsetMax = offsetMax;
+            Vector3 localPos = edge.localPosition;
+            if (localPos.z != 0f) edge.localPosition = new Vector3(localPos.x, localPos.y, 0f);
             if (!edge.TryGetComponent<Image>(out var image)) image = edge.gameObject.AddComponent<Image>();
             image.enabled = true;
             image.color = borderColor;
@@ -143,16 +150,20 @@ public static class VillageMenuStyle
 
     private static void RemoveLegacyOutlines(RectTransform target)
     {
-        if (!target.TryGetComponent<Outline>(out _)) return;
-        foreach (var outline in target.GetComponents<Outline>())
+        // UnityEngine.UI.Outline inherits from UnityEngine.UI.Shadow, so querying Shadow removes both.
+        Shadow[] effects = target.GetComponents<Shadow>();
+        if (effects.Length == 0) return;
+        for (int i = 0; i < effects.Length; i++)
         {
+            Shadow effect = effects[i];
+            if (effect == null) continue;
             if (Application.isPlaying)
             {
-                if (!outline.enabled) continue;
-                outline.enabled = false; // Destroy is deferred until the end of the frame.
-                Object.Destroy(outline);
+                if (!effect.enabled) continue;
+                effect.enabled = false; // Destroy is deferred until the end of the frame.
+                Object.Destroy(effect);
             }
-            else Object.DestroyImmediate(outline);
+            else Object.DestroyImmediate(effect);
         }
     }
 

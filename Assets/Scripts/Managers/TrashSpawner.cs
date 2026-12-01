@@ -1,12 +1,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Sistem Pemunculan Sampah Ye Village Raker.
-/// 1. AreaVolume (Level 1): spawn berbasis volume, bobot kategori, anti-softlock, starter trash, exclusion zone.
-/// 2. LegacyPoints (SampleScene lama): spawn dari titik & prefab array lama.
-/// 3. ZonaQuota (Modul 16): sebaran 7/14/7 ke 3 zona + variasi prefab & ground-snap (Modul 18A).
+/// 1. AreaVolume (Level 1): spawn berbasis volume, bobot kategori (0 B3 di Zona 1), exclusion zone, pool prefab low-poly seragam.
+/// 2. LegacyPoints: spawn dari titik & prefab array lama.
+/// 3. ZonaQuota (Modul 16 / Fase 22): sebaran acak antar zona, pool prefab low-poly seragam, anti-numpuk & anti-tembus bangunan.
 /// </summary>
 public class TrashSpawner : MonoBehaviour
 {
@@ -33,8 +34,8 @@ public class TrashSpawner : MonoBehaviour
     public List<TrashData> b3Pool = new List<TrashData>();
 
     [Header("Jumlah & Interval Spawn")]
-    [Tooltip("Jika sampah aktif di bawah batas ini, lakukan burst spawn cepat (default 8).")]
-    [Range(1, 30)] public int minActiveTrash = 8;
+    [Tooltip("Jika sampah aktif di bawah batas ini, lakukan burst spawn cepat.")]
+    [Range(1, 30)] public int minActiveTrash = 10;
 
     [Tooltip("Jeda waktu antar pemunculan normal dalam detik (default 6).")]
     public float spawnInterval = 6f;
@@ -54,7 +55,7 @@ public class TrashSpawner : MonoBehaviour
 
     [Header("Jarak & Physics")]
     [Tooltip("Jarak minimal antar sampah agar tidak bertumpuk (meter).")]
-    public float minDistanceBetweenTrash = 1.5f;
+    public float minDistanceBetweenTrash = 2.4f;
 
     [Tooltip("Layer tanah untuk raycast.")]
     public LayerMask groundLayer;
@@ -63,7 +64,7 @@ public class TrashSpawner : MonoBehaviour
     public LayerMask blockingLayers;
 
     [Tooltip("Maksimal percobaan mencari posisi valid sebelum menyerah tanpa error.")]
-    public int maxPlacementAttempts = 20;
+    public int maxPlacementAttempts = 28;
 
     [Header("Zona Larangan (Exclusion Zones)")]
     public Vector3 tpsCenter = new Vector3(0f, 0f, 4f);
@@ -76,7 +77,7 @@ public class TrashSpawner : MonoBehaviour
     public float playerSpawnExclusionRadius = 3f;
 
     [Header("Tutorial Starter Trash")]
-    [Tooltip("Munculkan 3 sampah (minimal 1 Organik dan 1 Anorganik) dekat spawn pemain (5-9 meter).")]
+    [Tooltip("Menjamin minimal 1 Organik dan 1 Anorganik saat populasi acak awal dibuat.")]
     public bool spawnStarterTrash = true;
 
     [Header("Debug & Seed")]
@@ -95,7 +96,7 @@ public class TrashSpawner : MonoBehaviour
     public GameObject[] trashPrefabs;
     public Transform[] spawnPoints;
 
-    [Header("Variasi Prefab per Kategori (Modul 16)")]
+    [Header("Variasi Prefab per Kategori (Modul 16 & Fase 22)")]
     public GameObject[] organicPrefabs;
     public GameObject[] anorganicPrefabs;
     public GameObject[] b3Prefabs;
@@ -113,8 +114,9 @@ public class TrashSpawner : MonoBehaviour
 
     // Internal tracking
     private readonly List<GameObject> activeTrashList = new List<GameObject>();
+    private readonly List<Transform> protectedLandmarks = new List<Transform>();
+    private Transform cachedPlayer;
     private Coroutine spawnCoroutine;
-    private bool b3WarningShown = false;
 
     /// <summary>
     /// Jumlah sampah aktif saat ini.
@@ -141,14 +143,14 @@ public class TrashSpawner : MonoBehaviour
     }
 
     [Header("Kepadatan Map Luas (Modul 16)")]
-    [Tooltip("Jumlah objek sampah awal saat Start (Zona 1: 7, Zona 2: 14, Zona 3: 7).")]
+    [Tooltip("Jumlah objek sampah awal saat Start.")]
     public int initialSpawnCount = 28;
     [Tooltip("Batas maksimum sampah aktif di map. Jika 0, memakai maxTrashOnMap.")]
     public int maxActiveTrash = 34;
     [Tooltip("Radius minimum antar sampah agar tidak menumpuk.")]
-    public float occupiedRadius = 1.6f;
+    public float occupiedRadius = 2.4f;
     [Tooltip("Offset XZ acak saat spawn agar penempatan terlihat natural.")]
-    public float spawnOffsetJitter = 0.35f;
+    public float spawnOffsetJitter = 1.35f;
 
     [Header("Kuota Per Zona (Mode ZonaQuota)")]
     [Min(0)] public int zona1Target = 7;
@@ -159,28 +161,52 @@ public class TrashSpawner : MonoBehaviour
     public static event System.Action<int> OnZona2TrashCleaned;
     public int Zona2CleanedCount { get; private set; }
 
-    // Bobot kategori per zona sesuai GDD (halaman 5 & 15).
-    private static readonly float[] Zona1Weights = { 0.55f, 0.45f, 0.00f }; // Organik, Anorganik, B3
-    private static readonly float[] Zona2Weights = { 0.10f, 0.50f, 0.40f };
+    private static readonly float[] Zona2Weights = { 0.20f, 0.45f, 0.35f };
     private static readonly float[] Zona3Weights = { 0.33f, 0.34f, 0.33f };
 
     private const string CatOrganik = "Organik";
     private const string CatAnorganik = "Anorganik";
     private const string CatB3 = "B3";
 
-    // Modul 18A (BUG-09/BUG-04): tinggi & jarak raycast ground-snap.
-    private const float GroundSnapStartHeight = 5f;
-    private const float GroundSnapDistance = 12f;
+    private const float GroundSnapStartHeight = 12f;
+    private const float GroundSnapDistance = 24f;
+    private const float MinPlayerClearance = 3.0f;
+    private const float MinLandmarkClearance = 2.5f;
+    private const float SolidCheckHeight = 0.75f;
+    private const float SolidCheckRadius = 0.95f;
+    private const float MudCheckRadius = 0.85f;
 
     private bool hasInitialSpawned;
 
     private int EffectiveMax => maxActiveTrash > 0 ? maxActiveTrash : maxTrashOnMap;
+
+    public bool IsZona1Scene()
+    {
+        return string.Equals(SceneManager.GetActiveScene().name, "Level1_Zona1_Pinggiran", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    public int ResolveActiveZoneNumber()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (string.Equals(sceneName, "Level1_Zona1_Pinggiran", System.StringComparison.OrdinalIgnoreCase)) return 1;
+        if (string.Equals(sceneName, "Level2_Zona2_Pinggiran", System.StringComparison.OrdinalIgnoreCase)) return 2;
+        if (string.Equals(sceneName, "Level3_Zona3_BalaiDesa", System.StringComparison.OrdinalIgnoreCase)) return 3;
+
+        if (zona3Target > 0 && zona3SpawnPoints != null && zona3SpawnPoints.Length > 0) return 3;
+        if (zona2Target > 0 && zona2SpawnPoints != null && zona2SpawnPoints.Length > 0) return 2;
+        return 1;
+    }
 
     private void Start()
     {
         if (useFixedSeed)
         {
             Random.InitState(seed);
+        }
+
+        if (IsZona1Scene())
+        {
+            b3Weight = 0;
         }
 
         if (trashContainer == null)
@@ -201,6 +227,8 @@ public class TrashSpawner : MonoBehaviour
             int oLayer = LayerMask.NameToLayer("Obstacle");
             blockingLayers = oLayer >= 0 ? (1 << oLayer) : 0;
         }
+
+        CacheSceneLandmarks();
 
         // Modul 18A (BUG-09): populasi awal hanya dijalankan sekali.
         if (hasInitialSpawned) return;
@@ -225,6 +253,55 @@ public class TrashSpawner : MonoBehaviour
         }
 
         StartAreaMode();
+    }
+
+    private void CacheSceneLandmarks()
+    {
+        ResolvePlayerTransform();
+        protectedLandmarks.Clear();
+
+        TrashBin[] bins = FindObjectsByType<TrashBin>(FindObjectsSortMode.None);
+        for (int i = 0; i < bins.Length; i++)
+        {
+            if (bins[i] != null && bins[i].gameObject.activeInHierarchy)
+                protectedLandmarks.Add(bins[i].transform);
+        }
+
+        ShopManager[] shops = FindObjectsByType<ShopManager>(FindObjectsSortMode.None);
+        for (int i = 0; i < shops.Length; i++)
+        {
+            if (shops[i] != null && shops[i].gameObject.activeInHierarchy)
+                protectedLandmarks.Add(shops[i].transform);
+        }
+
+        ZoneGate[] gates = FindObjectsByType<ZoneGate>(FindObjectsSortMode.None);
+        for (int i = 0; i < gates.Length; i++)
+        {
+            if (gates[i] != null && gates[i].gameObject.activeInHierarchy)
+                protectedLandmarks.Add(gates[i].transform);
+        }
+
+        ZoneExitMarker[] exits = FindObjectsByType<ZoneExitMarker>(FindObjectsSortMode.None);
+        for (int i = 0; i < exits.Length; i++)
+        {
+            if (exits[i] != null && exits[i].gameObject.activeInHierarchy)
+                protectedLandmarks.Add(exits[i].transform);
+        }
+    }
+
+    private Transform ResolvePlayerTransform()
+    {
+        if (cachedPlayer != null) return cachedPlayer;
+        GameObject player = GameObject.FindWithTag("Player");
+        if (player != null)
+        {
+            cachedPlayer = player.transform;
+            return cachedPlayer;
+        }
+
+        PlayerController controller = FindFirstObjectByType<PlayerController>();
+        if (controller != null) cachedPlayer = controller.transform;
+        return cachedPlayer;
     }
 
     private void StartZonaMode()
@@ -253,24 +330,24 @@ public class TrashSpawner : MonoBehaviour
 
     private void StartAreaMode()
     {
-        // 1. Starter Trash (Tutorial halus)
-        int starterCount = 0;
-        if (spawnStarterTrash)
+        int targetInitial = Mathf.Min(Mathf.Max(initialSpawnCount, minActiveTrash), EffectiveMax);
+        int spawned = 0;
+
+        // Pastikan minimal ada Organik dan Anorganik pada sebaran acak awal (tanpa dijejer di depan pemain).
+        if (spawnStarterTrash && targetInitial >= 2)
         {
-            starterCount = SpawnStarterTrashCluster();
+            if (SpawnSpecificCategoryInArea(CatOrganik)) spawned++;
+            if (spawned < targetInitial && SpawnSpecificCategoryInArea(CatAnorganik)) spawned++;
         }
 
-        // 2. Initial Spawn awal
-        int remainingToSpawn = Mathf.Max(0, initialSpawnCount - starterCount);
-        for (int i = 0; i < remainingToSpawn; i++)
+        int maxTries = Mathf.Max(targetInitial * 2, 16);
+        for (int i = 0; i < maxTries && spawned < targetInitial; i++)
         {
-            if (ActiveTrashCount >= maxActiveTrash) break;
-            SpawnOneTrash();
+            if (ActiveTrashCount >= EffectiveMax) break;
+            if (SpawnOneTrash()) spawned++;
         }
 
-        Debug.Log("[TrashSpawner v2] Initial spawn selesai. Total aktif: " + ActiveTrashCount + " sampah.");
-
-        // 3. Mulai loop spawner berkala & burst
+        Debug.Log("[TrashSpawner v2] Initial random spawn selesai. Total aktif: " + ActiveTrashCount + " sampah.");
         spawnCoroutine = StartCoroutine(AreaSpawnRoutine());
     }
 
@@ -285,159 +362,384 @@ public class TrashSpawner : MonoBehaviour
                 continue;
             }
 
-            // Cek kondisi Burst (saat sampah < minActiveTrash)
             if (ActiveTrashCount < minActiveTrash)
             {
-                int needed = minActiveTrash - ActiveTrashCount;
+                int needed = Mathf.Min(minActiveTrash, EffectiveMax) - ActiveTrashCount;
                 for (int b = 0; b < needed; b++)
                 {
-                    if (ActiveTrashCount >= maxActiveTrash) break;
+                    if (ActiveTrashCount >= EffectiveMax) break;
                     SpawnOneTrash();
                     yield return new WaitForSeconds(0.15f);
                 }
                 continue;
             }
 
-            // Spawn normal berkala
-            if (ActiveTrashCount < maxActiveTrash)
+            if (ActiveTrashCount < EffectiveMax)
             {
                 SpawnOneTrash();
             }
         }
     }
 
-    /// <summary>
-    /// Men-spawn 3 sampah starter di depan spawn pemain (jarak 5-9 meter).
-    /// Dijamin ada minimal 1 Organik dan 1 Anorganik.
-    /// </summary>
-    private int SpawnStarterTrashCluster()
+    private bool SpawnSpecificCategoryInArea(string category)
     {
-        int spawned = 0;
-
-        // Arah dari Player Spawn (10, 0, -12) menuju ke arah Pos TPS (0, 0, 4)
-        Vector3 forwardDir = new Vector3(-10f, 0f, 16f).normalized;
-        Vector3 rightDir = new Vector3(forwardDir.z, 0f, -forwardDir.x);
-
-        // 3 titik di jarak 5-9 meter di depan spawn pemain
-        Vector3[] starterOffsets =
-        {
-            forwardDir * 5.5f + rightDir * -1.2f, // Titik 1 (~5.6m) - Organik
-            forwardDir * 7.2f + rightDir * 1.5f,  // Titik 2 (~7.4m) - Anorganik
-            forwardDir * 8.8f + rightDir * -0.5f   // Titik 3 (~8.8m) - Acak
-        };
-
-        TrashType[] starterTypes =
-        {
-            TrashType.Organic,
-            TrashType.Inorganic,
-            Random.value > 0.5f ? TrashType.Organic : TrashType.Inorganic
-        };
-
-        for (int i = 0; i < 3; i++)
-        {
-            Vector3 testPos = playerSpawnCenter + starterOffsets[i];
-
-            // Raycast ke bawah untuk menempelkan ke tanah
-            Vector3 rayStart = new Vector3(testPos.x, 10f, testPos.z);
-            if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 20f, groundLayer))
-            {
-                testPos = hit.point + Vector3.up * 0.05f;
-            }
-            else
-            {
-                testPos.y = 0.05f;
-            }
-
-            TrashData data = PickDataForType(starterTypes[i]);
-            if (data != null && data.prefab != null)
-            {
-                Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-                GameObject instance = Instantiate(data.prefab, testPos, rot, trashContainer);
-                activeTrashList.Add(instance);
-                spawned++;
-            }
-        }
-
-        Debug.Log("[TrashSpawner v2] Spawned " + spawned + " starter trash dekat pemain.");
-        return spawned;
+        GameObject prefab = GetRandomPrefabForCategory(category);
+        if (prefab == null) return false;
+        if (!TryFindValidSpawnPosition(1, out Vector3 spawnPos)) return false;
+        return SpawnTrashInstance(prefab, spawnPos, 1) != null;
     }
 
-    /// <summary>
-    /// Mencoba menempatkan 1 sampah pada salah satu area acak dengan validasi physics & exclusion.
-    /// </summary>
     private bool SpawnOneTrash()
     {
         if (spawnAreas == null || spawnAreas.Length == 0) return false;
 
-        TrashData data = SelectRandomTrashData();
-        if (data == null || data.prefab == null) return false;
+        GameObject prefab = PickPrefabForAreaMode();
+        if (prefab == null) return false;
 
-        for (int attempt = 0; attempt < maxPlacementAttempts; attempt++)
+        int zone = IsZona1Scene() ? 1 : ResolveActiveZoneNumber();
+        if (!TryFindValidSpawnPosition(zone, out Vector3 spawnPosition))
         {
-            TrashSpawnArea area = SelectRandomArea();
-            if (area == null) continue;
+            return false;
+        }
 
-            Vector3 candidatePoint = area.GetRandomPointInside();
+        return SpawnTrashInstance(prefab, spawnPosition, zone) != null;
+    }
 
-            // Raycast ke bawah untuk mencari permukaan tanah
-            Vector3 rayOrigin = new Vector3(candidatePoint.x, 15f, candidatePoint.z);
-            Vector3 spawnPosition;
+    /// <summary>
+    /// Memunculkan sejumlah sampah secara acak di dalam zona aktif dengan validasi anti-numpuk &amp; anti-tembus bangunan.
+    /// Dipanggil oleh DemoPresenterHelper (F8) sehingga tidak lagi berjejer di depan Kades.
+    /// </summary>
+    public int SpawnRandomBatch(int count = 3)
+    {
+        if (count <= 0 || !HasAnyPrefab()) return 0;
 
-            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 30f, groundLayer))
+        int zone = ResolveActiveZoneNumber();
+        bool sterilB3 = zone == 1 || IsZona1Scene();
+        string[] cycle = sterilB3
+            ? new[] { CatOrganik, CatAnorganik }
+            : new[] { CatOrganik, CatAnorganik, CatB3 };
+
+        int spawned = 0;
+        for (int i = 0; i < count; i++)
+        {
+            string category = cycle[i % cycle.Length];
+            GameObject prefab = GetRandomPrefabForCategory(category);
+            if (prefab == null) prefab = GetRandomPrefabForCategory(CatOrganik);
+            if (prefab == null) continue;
+
+            if (TryFindValidSpawnPosition(zone, out Vector3 spawnPos))
             {
-                spawnPosition = hit.point + Vector3.up * 0.05f;
+                GameObject instance = SpawnTrashInstance(prefab, spawnPos, zone);
+                if (instance != null) spawned++;
+            }
+        }
+
+        return spawned;
+    }
+
+    private GameObject PickPrefabForAreaMode()
+    {
+        GameObject orgPrefab = GetRandomPrefabForCategory(CatOrganik);
+        GameObject anorgPrefab = GetRandomPrefabForCategory(CatAnorganik);
+        GameObject b3Candidate = IsZona1Scene() ? null : GetRandomPrefabForCategory(CatB3);
+
+        int activeOrg = orgPrefab != null ? Mathf.Max(0, organicWeight) : 0;
+        int activeAnorg = anorgPrefab != null ? Mathf.Max(0, inorganicWeight) : 0;
+        int activeB3 = (!IsZona1Scene() && b3Candidate != null) ? Mathf.Max(0, b3Weight) : 0;
+
+        int total = activeOrg + activeAnorg + activeB3;
+        if (total <= 0)
+        {
+            return orgPrefab != null ? orgPrefab : anorgPrefab;
+        }
+
+        int roll = Random.Range(0, total);
+        if (roll < activeOrg) return orgPrefab;
+        if (roll < activeOrg + activeAnorg) return anorgPrefab;
+        return b3Candidate;
+    }
+
+    private GameObject SpawnTrashInstance(GameObject prefab, Vector3 groundPos, int zone)
+    {
+        if (prefab == null) return null;
+
+        Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        Transform parent = trashContainer != null ? trashContainer : null;
+        GameObject instance = Instantiate(prefab, groundPos, rot, parent);
+        if (mode == SpawnerMode.ZonaQuota)
+        {
+            instance.name = prefab.name + "_Z" + zone;
+        }
+
+        SnapInstanceToGround(instance, groundPos.y);
+
+        TrashItem item = instance.GetComponent<TrashItem>();
+        if (item != null)
+        {
+            item.originZone = zone;
+        }
+
+        if (!activeTrashList.Contains(instance))
+        {
+            activeTrashList.Add(instance);
+        }
+
+        return instance;
+    }
+
+    private static void SnapInstanceToGround(GameObject instance, float groundY)
+    {
+        Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+        bool hasBounds = false;
+        Bounds visualBounds = new Bounds(instance.transform.position, Vector3.zero);
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer r = renderers[i];
+            if (r == null || r is ParticleSystemRenderer) continue;
+            if (string.Equals(r.gameObject.name, "HighlightRing", System.StringComparison.Ordinal)) continue;
+
+            if (!hasBounds)
+            {
+                visualBounds = r.bounds;
+                hasBounds = true;
             }
             else
             {
-                spawnPosition = new Vector3(candidatePoint.x, 0.05f, candidatePoint.z);
+                visualBounds.Encapsulate(r.bounds);
             }
+        }
 
-            // Validasi: Zona Larangan (Exclusion)
-            if (IsInExclusionZone(spawnPosition))
+        Vector3 pos = instance.transform.position;
+        if (hasBounds && visualBounds.min.y < groundY - 0.03f)
+        {
+            pos.y += (groundY - visualBounds.min.y) + 0.01f;
+        }
+        else
+        {
+            pos.y = groundY;
+        }
+        instance.transform.position = pos;
+    }
+
+    public bool TryFindValidSpawnPosition(int zone, out Vector3 validPos)
+    {
+        validPos = Vector3.zero;
+        float minSpacing = Mathf.Max(2.4f, minDistanceBetweenTrash, occupiedRadius);
+        int attempts = Mathf.Clamp(maxPlacementAttempts, 24, 32);
+
+        if (mode == SpawnerMode.AreaVolume && spawnAreas != null && spawnAreas.Length > 0)
+        {
+            for (int attempt = 0; attempt < attempts; attempt++)
             {
-                continue;
+                TrashSpawnArea area = SelectRandomArea();
+                if (area == null) continue;
+
+                Vector3 candidate = area.GetRandomPointInside();
+                if (ValidateSpawnCandidate(candidate, area.transform.position.y, zone, minSpacing, true, out validPos))
+                {
+                    return true;
+                }
             }
 
-            // Validasi: Menabrak obstacle (pagar, rumah, props)
-            if (blockingLayers.value != 0 && Physics.CheckSphere(spawnPosition + Vector3.up * 0.25f, 0.35f, blockingLayers))
+            return false;
+        }
+
+        Transform[] points = GetZonePoints(zone);
+        if (points != null && points.Length > 0)
+        {
+            for (int attempt = 0; attempt < attempts; attempt++)
             {
-                continue;
-            }
+                Transform pt = points[Random.Range(0, points.Length)];
+                if (pt == null) continue;
 
-            // Validasi: Jarak minimal dengan sampah lain
-            if (IsTooCloseToExistingTrash(spawnPosition))
+                float radius = attempt < attempts / 2
+                    ? Mathf.Max(spawnOffsetJitter, 1.8f)
+                    : Mathf.Max(0.45f, spawnOffsetJitter * 0.45f);
+                Vector2 jitter = Random.insideUnitCircle * radius;
+                Vector3 candidate = pt.position + new Vector3(jitter.x, 0f, jitter.y);
+
+                if (ValidateSpawnCandidate(candidate, pt.position.y, zone, minSpacing, false, out validPos))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private bool ValidateSpawnCandidate(
+        Vector3 candidateXZ,
+        float groundBaseY,
+        int zone,
+        float minTrashSpacing,
+        bool checkAreaExclusions,
+        out Vector3 resolvedPos)
+    {
+        resolvedPos = candidateXZ;
+
+        if ((zone == 2 || string.Equals(SceneManager.GetActiveScene().name, "Level2_Zona2_Pinggiran", System.StringComparison.OrdinalIgnoreCase))
+            && !IsSafeZona2Position(candidateXZ))
+        {
+            return false;
+        }
+
+        if (!TryGetValidGroundY(candidateXZ, groundBaseY, out float groundY))
+        {
+            return false;
+        }
+
+        resolvedPos = new Vector3(candidateXZ.x, groundY, candidateXZ.z);
+
+        Transform player = ResolvePlayerTransform();
+        if (player != null && HorizontalDistanceSq(resolvedPos, player.position) < MinPlayerClearance * MinPlayerClearance)
+        {
+            return false;
+        }
+
+        if (checkAreaExclusions && IsInExclusionZone(resolvedPos))
+        {
+            return false;
+        }
+
+        if (protectedLandmarks.Count == 0)
+        {
+            CacheSceneLandmarks();
+        }
+
+        float landmarkMinSq = MinLandmarkClearance * MinLandmarkClearance;
+        for (int i = 0; i < protectedLandmarks.Count; i++)
+        {
+            Transform lm = protectedLandmarks[i];
+            if (lm == null || !lm.gameObject.activeInHierarchy) continue;
+            if (HorizontalDistanceSq(resolvedPos, lm.position) < landmarkMinSq)
             {
-                continue;
+                return false;
+            }
+        }
+
+        int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
+        int groundMaskValue = groundLayer.value;
+        int solidMask = ~0;
+        if (groundMaskValue != 0) solidMask &= ~groundMaskValue;
+        if (ignoreRaycastLayer >= 0) solidMask &= ~(1 << ignoreRaycastLayer);
+
+        Collider[] solidHits = Physics.OverlapSphere(
+            resolvedPos + Vector3.up * SolidCheckHeight,
+            SolidCheckRadius,
+            solidMask,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < solidHits.Length; i++)
+        {
+            Collider col = solidHits[i];
+            if (col == null) continue;
+            if (col is TerrainCollider) continue;
+            if (col.GetComponentInParent<TrashItem>() != null) continue;
+            if (col.GetComponentInParent<PlayerController>() != null) continue;
+            if (col.bounds.max.y <= resolvedPos.y + 0.08f) continue;
+            return false;
+        }
+
+        Collider[] triggerHits = Physics.OverlapSphere(
+            resolvedPos + Vector3.up * 0.4f,
+            MudCheckRadius,
+            ~0,
+            QueryTriggerInteraction.Collide);
+        for (int i = 0; i < triggerHits.Length; i++)
+        {
+            Collider col = triggerHits[i];
+            if (col == null) continue;
+            if (col.GetComponentInParent<MudPuddleHazard>() != null) return false;
+            if (col.GetComponentInParent<TrashItem>() != null) return false;
+        }
+
+        if (IsTooCloseToAnyTrash(resolvedPos, minTrashSpacing))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool TryGetValidGroundY(Vector3 candidate, float groundBaseY, out float groundY)
+    {
+        groundY = groundBaseY;
+
+        RaycastHit[] hits = Physics.RaycastAll(
+            new Vector3(candidate.x, groundBaseY + GroundSnapStartHeight, candidate.z),
+            Vector3.down,
+            GroundSnapDistance,
+            ~0,
+            QueryTriggerInteraction.Ignore);
+
+        if (hits == null || hits.Length == 0)
+        {
+            return false;
+        }
+
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
+        int obstacleLayer = LayerMask.NameToLayer("Obstacle");
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i].collider;
+            if (col == null) continue;
+            if (ignoreRaycastLayer >= 0 && col.gameObject.layer == ignoreRaycastLayer) continue;
+            if (col.GetComponentInParent<TrashItem>() != null) continue;
+            if (col.GetComponentInParent<PlayerController>() != null) continue;
+
+            if (obstacleLayer >= 0 && col.gameObject.layer == obstacleLayer) return false;
+            if (blockingLayers.value != 0 && (blockingLayers.value & (1 << col.gameObject.layer)) != 0) return false;
+
+            float hitY = hits[i].point.y;
+            if (hitY > groundBaseY + 1.2f || hitY < groundBaseY - 0.75f) return false;
+
+            string colName = col.gameObject.name;
+            if (ContainsIgnoreCase(colName, "Water") ||
+                ContainsIgnoreCase(colName, "River") ||
+                ContainsIgnoreCase(colName, "Bridge") ||
+                ContainsIgnoreCase(colName, "Roof"))
+            {
+                return false;
             }
 
-            // Posisi valid! Instantiate sampah
-            Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            GameObject trashObj = Instantiate(data.prefab, spawnPosition, rot, trashContainer);
-            activeTrashList.Add(trashObj);
+            groundY = hitY;
             return true;
         }
 
-        // Melewati maxPlacementAttempts tanpa error/crash
         return false;
+    }
+
+    private static bool ContainsIgnoreCase(string source, string value)
+    {
+        return !string.IsNullOrEmpty(source) &&
+               source.IndexOf(value, System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private static float HorizontalDistanceSq(Vector3 a, Vector3 b)
+    {
+        float dx = a.x - b.x;
+        float dz = a.z - b.z;
+        return dx * dx + dz * dz;
     }
 
     private bool IsInExclusionZone(Vector3 pos)
     {
-        // 1. Dekat Pos TPS
-        Vector2 pos2D = new Vector2(pos.x, pos.z);
-        if (Vector2.Distance(pos2D, new Vector2(tpsCenter.x, tpsCenter.z)) < tpsExclusionRadius)
+        if (HorizontalDistanceSq(pos, tpsCenter) < tpsExclusionRadius * tpsExclusionRadius)
         {
             return true;
         }
 
-        // 2. Dekat Tetua Desa
-        if (Vector2.Distance(pos2D, new Vector2(tetuaCenter.x, tetuaCenter.z)) < tetuaExclusionRadius)
+        if (HorizontalDistanceSq(pos, tetuaCenter) < tetuaExclusionRadius * tetuaExclusionRadius)
         {
             return true;
         }
 
-        // 3. Dekat Player Spawn (agar tidak muncul menumpuk di tempat pemain mulai)
-        if (Vector2.Distance(pos2D, new Vector2(playerSpawnCenter.x, playerSpawnCenter.z)) < playerSpawnExclusionRadius)
+        float playerRad = Mathf.Max(MinPlayerClearance, playerSpawnExclusionRadius);
+        if (HorizontalDistanceSq(pos, playerSpawnCenter) < playerRad * playerRad)
         {
             return true;
         }
@@ -445,19 +747,41 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 
-    private bool IsTooCloseToExistingTrash(Vector3 pos)
+    private bool IsTooCloseToAnyTrash(Vector3 pos, float minSpacing)
     {
         CleanActiveTrashList();
-        float minDstSq = minDistanceBetweenTrash * minDistanceBetweenTrash;
+        float minDstSq = minSpacing * minSpacing;
 
         for (int i = 0; i < activeTrashList.Count; i++)
         {
             if (activeTrashList[i] == null) continue;
-            Vector3 diff = activeTrashList[i].transform.position - pos;
-            diff.y = 0f; // Bandingkan pada bidang horizontal
-            if (diff.sqrMagnitude < minDstSq)
+            if (HorizontalDistanceSq(activeTrashList[i].transform.position, pos) < minDstSq)
             {
                 return true;
+            }
+        }
+
+        TrashItem[] activeItems = FindObjectsByType<TrashItem>(FindObjectsSortMode.None);
+        for (int i = 0; i < activeItems.Length; i++)
+        {
+            if (activeItems[i] == null) continue;
+            if (HorizontalDistanceSq(activeItems[i].transform.position, pos) < minDstSq)
+            {
+                return true;
+            }
+        }
+
+        string[] tags = { CatOrganik, CatAnorganik, CatB3 };
+        for (int t = 0; t < tags.Length; t++)
+        {
+            GameObject[] tagged = GameObject.FindGameObjectsWithTag(tags[t]);
+            for (int i = 0; i < tagged.Length; i++)
+            {
+                if (tagged[i] == null) continue;
+                if (HorizontalDistanceSq(tagged[i].transform.position, pos) < minDstSq)
+                {
+                    return true;
+                }
             }
         }
 
@@ -487,64 +811,6 @@ public class TrashSpawner : MonoBehaviour
         }
 
         return spawnAreas[0];
-    }
-
-    private TrashData SelectRandomTrashData()
-    {
-        // Validasi Guard B3
-        if (b3Weight > 0 && (b3Pool == null || b3Pool.Count == 0))
-        {
-            if (!b3WarningShown)
-            {
-                Debug.LogWarning("[TrashSpawner] b3Weight > 0 namun b3Pool kosong! B3 akan diabaikan.");
-                b3WarningShown = true;
-            }
-        }
-
-        int activeB3Weight = (b3Pool != null && b3Pool.Count > 0) ? b3Weight : 0;
-        int activeOrgWeight = (organicPool != null && organicPool.Count > 0) ? organicWeight : 0;
-        int activeInorgWeight = (inorganicPool != null && inorganicPool.Count > 0) ? inorganicWeight : 0;
-
-        int totalWeight = activeOrgWeight + activeInorgWeight + activeB3Weight;
-        if (totalWeight <= 0)
-        {
-            return null;
-        }
-
-        int roll = Random.Range(0, totalWeight);
-        if (roll < activeOrgWeight)
-        {
-            return PickRandomFromList(organicPool);
-        }
-        else if (roll < activeOrgWeight + activeInorgWeight)
-        {
-            return PickRandomFromList(inorganicPool);
-        }
-        else
-        {
-            return PickRandomFromList(b3Pool);
-        }
-    }
-
-    private TrashData PickDataForType(TrashType type)
-    {
-        switch (type)
-        {
-            case TrashType.Organic:
-                return PickRandomFromList(organicPool);
-            case TrashType.Inorganic:
-                return PickRandomFromList(inorganicPool);
-            case TrashType.B3:
-                return PickRandomFromList(b3Pool);
-            default:
-                return null;
-        }
-    }
-
-    private TrashData PickRandomFromList(List<TrashData> list)
-    {
-        if (list == null || list.Count == 0) return null;
-        return list[Random.Range(0, list.Count)];
     }
 
     private void CleanActiveTrashList()
@@ -586,6 +852,7 @@ public class TrashSpawner : MonoBehaviour
             return;
         }
 
+        SpawnRandomBatch(Mathf.Min(Mathf.Max(initialSpawnCount, minActiveTrash), EffectiveMax));
         spawnCoroutine = StartCoroutine(LegacySpawnRoutine());
     }
 
@@ -600,13 +867,26 @@ public class TrashSpawner : MonoBehaviour
                 continue;
             }
 
-            if (CountActiveTrash() >= EffectiveMax)
+            int currentCount = CountActiveTrash();
+            if (currentCount >= EffectiveMax)
             {
                 continue;
             }
 
             if (mode == SpawnerMode.ZonaQuota)
             {
+                if (currentCount < minActiveTrash)
+                {
+                    int burst = Mathf.Min(3, Mathf.Min(minActiveTrash, EffectiveMax) - currentCount);
+                    for (int b = 0; b < burst; b++)
+                    {
+                        int burstZone = PickRespawnZone();
+                        TrySpawnInZone(burstZone);
+                        if (b + 1 < burst) yield return new WaitForSeconds(0.15f);
+                    }
+                    continue;
+                }
+
                 int zone = PickRespawnZone();
                 TrySpawnInZone(zone);
             }
@@ -618,15 +898,19 @@ public class TrashSpawner : MonoBehaviour
                     continue;
                 }
 
+                int zone = ResolveActiveZoneNumber();
                 int randomPoint = Random.Range(0, spawnPoints.Length);
-                int randomTrash = Random.Range(0, trashPrefabs.Length);
+                if (spawnPoints[randomPoint] == null) continue;
 
-                if (spawnPoints[randomPoint] == null || trashPrefabs[randomTrash] == null)
+                string category = PickCategoryForZone(zone);
+                GameObject prefab = GetRandomPrefabForCategory(category);
+                if (prefab == null) continue;
+
+                float minSpacing = Mathf.Max(2.4f, minDistanceBetweenTrash, occupiedRadius);
+                if (ValidateSpawnCandidate(spawnPoints[randomPoint].position, spawnPoints[randomPoint].position.y, zone, minSpacing, false, out Vector3 pos))
                 {
-                    continue;
+                    SpawnTrashInstance(prefab, pos, zone);
                 }
-
-                Instantiate(trashPrefabs[randomTrash], spawnPoints[randomPoint].position, Quaternion.identity);
             }
         }
     }
@@ -690,6 +974,8 @@ public class TrashSpawner : MonoBehaviour
 
     private int SpawnQuota(int zone, int count)
     {
+        if (count <= 0) return 0;
+
         Transform[] points = GetZonePoints(zone);
         if (points == null || points.Length == 0)
         {
@@ -711,6 +997,13 @@ public class TrashSpawner : MonoBehaviour
             {
                 spawned++;
             }
+        }
+
+        int fallbackBudget = count * 2;
+        for (int i = 0; i < fallbackBudget && spawned < count; i++)
+        {
+            if (CountActiveTrash() >= EffectiveMax) break;
+            if (TrySpawnInZone(zone)) spawned++;
         }
 
         return spawned;
@@ -736,18 +1029,19 @@ public class TrashSpawner : MonoBehaviour
             }
         }
 
+        if (TryFindValidSpawnPosition(zone, out Vector3 fallbackPos))
+        {
+            string category = PickCategoryForZone(zone);
+            GameObject prefab = GetRandomPrefabForCategory(category);
+            return SpawnTrashInstance(prefab, fallbackPos, zone) != null;
+        }
+
         return false;
     }
 
     private bool TrySpawnAt(Transform point, int zone)
     {
         if (point == null)
-        {
-            return false;
-        }
-
-        Vector3 basePos = point.position;
-        if (IsPositionOccupied(basePos, occupiedRadius))
         {
             return false;
         }
@@ -759,181 +1053,17 @@ public class TrashSpawner : MonoBehaviour
             return false;
         }
 
-        // Sedikit offset acak agar natural, tapi tetap aman dari air/jembatan.
-        Vector2 jitter = Random.insideUnitCircle * spawnOffsetJitter;
-        Vector3 spawnPos = basePos + new Vector3(jitter.x, 0f, jitter.y);
-        if (zone == 2 && !IsSafeZona2Position(spawnPos))
+        float minSpacing = Mathf.Max(2.4f, minDistanceBetweenTrash, occupiedRadius);
+        float jitterRange = Mathf.Max(spawnOffsetJitter, 1.35f);
+
+        for (int attempt = 0; attempt < 6; attempt++)
         {
-            spawnPos = basePos;
-        }
-
-        // Modul 18A: jangan spawn menumpuk di posisi final (setelah jitter).
-        if (IsPositionOccupied(spawnPos, occupiedRadius))
-        {
-            return false;
-        }
-
-        // Modul 18A (BUG-04): tempelkan root sampah tepat ke permukaan tanah/dek.
-        if (TryGetGroundY(spawnPos, out float groundY))
-        {
-            spawnPos.y = groundY;
-        }
-
-        Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-        GameObject spawned = Instantiate(prefab, spawnPos, rotation);
-        spawned.name = prefab.name + "_Z" + zone;
-
-        TrashItem item = spawned.GetComponent<TrashItem>();
-        if (item != null)
-        {
-            item.originZone = zone;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// Modul 18A (BUG-09): cegah dua sampah muncul di titik yang sama.
-    /// Tiga lapis pengecekan: memori XZ, physics trigger (SphereCollider sampah),
-    /// dan solid obstacle (batu/pohon/tong).
-    /// </summary>
-    private bool IsPositionOccupied(Vector3 worldPos, float minClearance = 1.8f)
-    {
-        float sqrClearance = minClearance * minClearance;
-        Vector2 xz = new Vector2(worldPos.x, worldPos.z);
-
-        // Cek 1 (Memori): jarak XZ ke sampah aktif mana pun.
-        TrashItem[] activeTrash = FindObjectsByType<TrashItem>(FindObjectsSortMode.None);
-        for (int i = 0; i < activeTrash.Length; i++)
-        {
-            TrashItem other = activeTrash[i];
-            if (other == null)
+            Vector2 jitter = attempt == 5 ? Vector2.zero : Random.insideUnitCircle * jitterRange;
+            Vector3 candidate = point.position + new Vector3(jitter.x, 0f, jitter.y);
+            if (ValidateSpawnCandidate(candidate, point.position.y, zone, minSpacing, false, out Vector3 resolvedPos))
             {
-                continue;
+                return SpawnTrashInstance(prefab, resolvedPos, zone) != null;
             }
-
-            Vector3 p = other.transform.position;
-            if ((new Vector2(p.x, p.z) - xz).sqrMagnitude < sqrClearance)
-            {
-                return true;
-            }
-        }
-
-        // Cek 1b (Tag): sampel sampah bawaan scene (Trash_Samples) bisa belum
-        // punya komponen TrashItem, jadi harus dideteksi lewat Tag juga.
-        string[] tags = { CatOrganik, CatAnorganik, CatB3 };
-        for (int t = 0; t < tags.Length; t++)
-        {
-            GameObject[] tagged = GameObject.FindGameObjectsWithTag(tags[t]);
-            for (int i = 0; i < tagged.Length; i++)
-            {
-                if (tagged[i] == null)
-                {
-                    continue;
-                }
-
-                Vector3 p = tagged[i].transform.position;
-                if ((new Vector2(p.x, p.z) - xz).sqrMagnitude < sqrClearance)
-                {
-                    return true;
-                }
-            }
-        }
-
-        // Cek 2 (Fisika trigger): sampah hanya punya SphereCollider isTrigger,
-        // jadi WAJIB QueryTriggerInteraction.Collide agar tidak terlewat.
-        Collider[] triggerHits = Physics.OverlapSphere(
-            worldPos + Vector3.up * 0.3f, minClearance * 0.65f, ~0, QueryTriggerInteraction.Collide);
-        for (int i = 0; i < triggerHits.Length; i++)
-        {
-            Collider col = triggerHits[i];
-            if (col != null && col.GetComponentInParent<TrashItem>() != null)
-            {
-                return true;
-            }
-        }
-
-        // Cek 3 (Anti-nembus batu/pohon/tong): abaikan Ground, Ignore Raycast, Player, dan sampah.
-        int groundLayer = LayerMask.NameToLayer("Ground");
-        int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
-        int solidMask = ~0;
-        if (groundLayer >= 0) solidMask &= ~(1 << groundLayer);
-        if (ignoreRaycastLayer >= 0) solidMask &= ~(1 << ignoreRaycastLayer);
-
-        Collider[] solidHits = Physics.OverlapSphere(
-            worldPos + Vector3.up * 0.55f, 0.38f, solidMask, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < solidHits.Length; i++)
-        {
-            Collider col = solidHits[i];
-            if (col == null)
-            {
-                continue;
-            }
-
-            if (col.GetComponentInParent<TrashItem>() != null)
-            {
-                continue;
-            }
-
-            if (col.GetComponentInParent<PlayerController>() != null)
-            {
-                continue;
-            }
-
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Modul 18A (BUG-04): cari permukaan tanah/dek di bawah titik spawn.
-    /// Abaikan trigger, sampah, dan Player.
-    /// </summary>
-    private static bool TryGetGroundY(Vector3 candidate, out float groundY)
-    {
-        groundY = candidate.y;
-
-        RaycastHit[] hits = Physics.RaycastAll(
-            candidate + Vector3.up * GroundSnapStartHeight,
-            Vector3.down,
-            GroundSnapDistance,
-            ~0,
-            QueryTriggerInteraction.Ignore);
-
-        if (hits == null || hits.Length == 0)
-        {
-            return false;
-        }
-
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
-        int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
-        for (int i = 0; i < hits.Length; i++)
-        {
-            Collider col = hits[i].collider;
-            if (col == null)
-            {
-                continue;
-            }
-
-            if (col.gameObject.layer == ignoreRaycastLayer)
-            {
-                continue;
-            }
-
-            if (col.GetComponentInParent<TrashItem>() != null)
-            {
-                continue;
-            }
-
-            if (col.GetComponentInParent<PlayerController>() != null)
-            {
-                continue;
-            }
-
-            groundY = hits[i].point.y;
-            return true;
         }
 
         return false;
@@ -960,9 +1090,14 @@ public class TrashSpawner : MonoBehaviour
         return 3;
     }
 
-    private static string PickCategoryForZone(int zone)
+    private string PickCategoryForZone(int zone)
     {
-        float[] weights = zone == 1 ? Zona1Weights : (zone == 2 ? Zona2Weights : Zona3Weights);
+        if (zone == 1 || IsZona1Scene())
+        {
+            return Random.value < 0.55f ? CatOrganik : CatAnorganik;
+        }
+
+        float[] weights = zone == 2 ? Zona2Weights : Zona3Weights;
         float roll = Random.value;
         float cumulative = 0f;
 
@@ -972,47 +1107,42 @@ public class TrashSpawner : MonoBehaviour
     }
 
     /// <summary>
-    /// Memilih prefab acak untuk kategori tertentu. Prioritas:
-    /// array kategori baru -> field prefab tunggal lama -> trashPrefabs lama (berdasarkan Tag).
+    /// Memilih prefab low-poly acak untuk kategori tertentu di semua zona &amp; mode.
+    /// Zona 1 mengunci kategori B3 agar selalu dialihkan ke Organik/Anorganik.
     /// </summary>
     public GameObject GetRandomPrefabForCategory(string category)
     {
         string key = string.IsNullOrEmpty(category) ? "" : category.Trim().ToLowerInvariant();
-
-        if (mode == SpawnerMode.AreaVolume)
+        if (key.Contains("b3") && IsZona1Scene())
         {
-            List<TrashData> data = key == "anorganik" ? inorganicPool : key == "b3" ? b3Pool : organicPool;
-            if (data != null && data.Count > 0)
-            {
-                int start = Random.Range(0, data.Count);
-                for (int i = 0; i < data.Count; i++)
-                {
-                    TrashData entry = data[(start + i) % data.Count];
-                    if (entry != null && entry.prefab != null) return entry.prefab;
-                }
-            }
+            key = Random.value > 0.5f ? "organik" : "anorganik";
         }
 
         GameObject[] pool = null;
         GameObject legacy = null;
+        List<TrashData> dataList = null;
 
         // Penting: cek "anorganik" SEBELUM "organik" karena "anorganik" mengandung kata "organik".
         if (key.Contains("anorganik"))
         {
             pool = anorganicPrefabs;
             legacy = anorganicPrefab;
+            dataList = inorganicPool;
         }
         else if (key.Contains("organik"))
         {
             pool = organicPrefabs;
             legacy = organicPrefab;
+            dataList = organicPool;
         }
         else if (key.Contains("b3"))
         {
             pool = b3Prefabs;
             legacy = b3Prefab;
+            dataList = b3Pool;
         }
 
+        // Prioritas 1: Array prefab low-poly seragam (dipakai di Zona 1, 2, dan 3).
         GameObject fromPool = PickRandomNonNull(pool);
         if (fromPool != null)
         {
@@ -1024,6 +1154,17 @@ public class TrashSpawner : MonoBehaviour
             return legacy;
         }
 
+        // Prioritas 2: Fallback TrashData pool (AreaVolume legacy).
+        if (dataList != null && dataList.Count > 0)
+        {
+            int start = Random.Range(0, dataList.Count);
+            for (int i = 0; i < dataList.Count; i++)
+            {
+                TrashData entry = dataList[(start + i) % dataList.Count];
+                if (entry != null && entry.prefab != null) return entry.prefab;
+            }
+        }
+
         // Fallback terakhir: cari di trashPrefabs lama berdasarkan Tag.
         if (trashPrefabs != null)
         {
@@ -1031,7 +1172,9 @@ public class TrashSpawner : MonoBehaviour
             for (int i = 0; i < trashPrefabs.Length; i++)
             {
                 GameObject candidate = trashPrefabs[i];
-                if (candidate != null && candidate.tag.ToLowerInvariant() == key)
+                if (candidate == null) continue;
+                if (IsZona1Scene() && candidate.CompareTag(CatB3)) continue;
+                if (candidate.tag.ToLowerInvariant() == key)
                 {
                     matches.Add(candidate);
                 }
@@ -1049,13 +1192,15 @@ public class TrashSpawner : MonoBehaviour
 
     public bool HasAnyPrefab()
     {
-        if (mode == SpawnerMode.AreaVolume && (HasData(organicPool) || HasData(inorganicPool) || HasData(b3Pool))) return true;
         return PickRandomNonNull(organicPrefabs) != null ||
                PickRandomNonNull(anorganicPrefabs) != null ||
-               PickRandomNonNull(b3Prefabs) != null ||
+               (!IsZona1Scene() && PickRandomNonNull(b3Prefabs) != null) ||
                organicPrefab != null ||
                anorganicPrefab != null ||
-               b3Prefab != null ||
+               (!IsZona1Scene() && b3Prefab != null) ||
+               HasData(organicPool) ||
+               HasData(inorganicPool) ||
+               (!IsZona1Scene() && HasData(b3Pool)) ||
                PickRandomNonNull(trashPrefabs) != null;
     }
 
@@ -1138,8 +1283,8 @@ public class TrashSpawner : MonoBehaviour
     // ------------------------------------------------------------ hook Modul 17
 
     /// <summary>
-    /// Dipanggil saat sampah dipungut pemain. Menaikkan penghitung Zona 2
-    /// dan memicu event untuk Modul 17 (Zona2WaterVisual.SetCleanliness).
+    /// Dipanggil saat sampah dipungut pemain. Tetap dipertahankan demi kompatibilitas API lama;
+    /// pemulihan sungai Zona 2 sejak Fase 22 dipicu saat pembuangan benar di TrashBin.
     /// </summary>
     public void NotifyTrashPickedUp(TrashItem item)
     {

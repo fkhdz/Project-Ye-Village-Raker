@@ -47,7 +47,9 @@ public class UIManager : MonoBehaviour
     private TextMeshProUGUI queueTitleText;
     private TextMeshProUGUI queueReadyMarker;
     private readonly List<Image> queueSlotBackgrounds = new List<Image>();
-    private static readonly Color EmptySlotBorder = new Color(1f, 1f, 1f, 0.15f);
+    private static readonly Color EmptySlotBorder = new Color(0.84f, 0.80f, 0.68f, 0.72f);
+    private static readonly Color FilledSlotBorder = new Color(0.95f, 0.94f, 0.88f, 0.82f);
+    private static readonly Color ToastTextWarmCream = new Color(0xF7 / 255f, 0xF3 / 255f, 0xE3 / 255f, 1f);
     private readonly List<TextMeshProUGUI> queueSlotLabels = new List<TextMeshProUGUI>();
     private readonly List<TrashInventory.TrashQueueSlotInfo> queueBuffer =
         new List<TrashInventory.TrashQueueSlotInfo>();
@@ -122,6 +124,20 @@ public class UIManager : MonoBehaviour
         }
 
         shopManagerRef = Object.FindFirstObjectByType<ShopManager>();
+
+        ZoneGate activeGate = Object.FindFirstObjectByType<ZoneGate>();
+        if (activeGate != null && string.Equals(activeGate.gateId, "Zone3", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (targetPoin == 300) targetPoin = activeGate.price;
+            if (!string.IsNullOrEmpty(targetReachedHint) && targetReachedHint.Contains("(300 Poin)"))
+            {
+                targetReachedHint = targetReachedHint.Replace("(300 Poin)", "(" + activeGate.price + " Poin)");
+            }
+            else if (string.IsNullOrEmpty(targetReachedHint) && activeGate.price >= 750)
+            {
+                targetReachedHint = "Target Tercapai! Buka Gerbang Utara [E] (" + activeGate.price + " Poin)";
+            }
+        }
 
         if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (capacityText != null) capacityText.gameObject.SetActive(false);
@@ -287,8 +303,9 @@ public class UIManager : MonoBehaviour
         if (toastCoroutine != null)
             StopCoroutine(toastCoroutine);
 
+        Color accentColor = new Color(color.r, color.g, color.b, 1f);
         toastText.text = message;
-        toastText.color = Color.Lerp(color, Color.white, 0.5f);
+        toastText.color = Color.Lerp(accentColor, ToastTextWarmCream, 0.65f);
 
         // Modul 14: panel toast minimum 520x54, melebar otomatis untuk pesan panjang.
         RectTransform toastRect = toastPanel.GetComponent<RectTransform>();
@@ -303,7 +320,7 @@ public class UIManager : MonoBehaviour
         }
 
         if (toastBorderTarget != null)
-            VillageMenuStyle.TintCrispBorder(toastBorderTarget, color);
+            VillageMenuStyle.TintCrispBorder(toastBorderTarget, accentColor);
 
         toastCanvasGroup.alpha = 1f;
         toastPanel.SetActive(true);
@@ -572,9 +589,10 @@ public class UIManager : MonoBehaviour
             slot.transform.SetParent(queueRowRect, false);
 
             Image bg = slot.GetComponent<Image>();
-            bg.color = new Color(0x2C / 255f, 0x31 / 255f, 0x3A / 255f, 0.65f);
+            bg.color = new Color(0x2C / 255f, 0x31 / 255f, 0x3A / 255f, 0.72f);
+            bg.raycastTarget = false;
 
-            VillageMenuStyle.ApplyCrispBorder(bg.rectTransform, EmptySlotBorder, 2f);
+            VillageMenuStyle.ApplyCrispBorder(bg.rectTransform, EmptySlotBorder, 2.5f, 0f);
 
             LayoutElement layoutElement = slot.GetComponent<LayoutElement>();
             layoutElement.preferredWidth = QueueSlotSize;
@@ -639,11 +657,12 @@ public class UIManager : MonoBehaviour
             }
             else
             {
-                bg.color = new Color(0x2C / 255f, 0x31 / 255f, 0x3A / 255f, 0.65f);
+                bg.color = new Color(0x2C / 255f, 0x31 / 255f, 0x3A / 255f, 0.72f);
                 label.text = "";
             }
 
-            VillageMenuStyle.TintCrispBorder(bg.rectTransform, isReady ? HexColor("#FFF59D") : EmptySlotBorder);
+            VillageMenuStyle.TintCrispBorder(bg.rectTransform,
+                isReady ? HexColor("#FFF59D") : (filled ? FilledSlotBorder : EmptySlotBorder));
 
             if (layoutElement != null)
             {
@@ -702,9 +721,10 @@ public class UIManager : MonoBehaviour
         prRect.sizeDelta = new Vector2(640f, 60f);
 
         Image prBg = promptPanel.GetComponent<Image>();
-        prBg.color = new Color(10f / 255f, 15f / 255f, 22f / 255f, 0.88f);
+        prBg.color = new Color(10f / 255f, 15f / 255f, 22f / 255f, 0.90f);
+        prBg.raycastTarget = false;
 
-        VillageMenuStyle.ApplyCrispBorder(prRect, new Color(1f, 0.84f, 0.25f, 0.55f), 2.5f);
+        VillageMenuStyle.ApplyCrispBorder(prRect, VillageMenuStyle.GoldAccent, 3f, 0f);
 
         promptText = CreateUIText(promptPanel.transform, "PromptText", "",
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(610f, 52f), 22,
@@ -741,16 +761,19 @@ public class UIManager : MonoBehaviour
         bgRect.anchorMax = Vector2.one;
         bgRect.offsetMin = Vector2.zero;
         bgRect.offsetMax = Vector2.zero;
-        bgObj.GetComponent<Image>().color = new Color(0.05f, 0.08f, 0.12f, 0.90f);
+        Image bgImg = bgObj.GetComponent<Image>();
+        bgImg.color = VillageMenuStyle.PanelDark;
+        bgImg.raycastTarget = false;
 
         toastBorderTarget = bgRect;
-        VillageMenuStyle.ApplyCrispBorder(bgRect, new Color(1f, 0.84f, 0.25f, 0.9f), 2.5f);
+        VillageMenuStyle.ApplyCrispBorder(bgRect, VillageMenuStyle.GoldAccent, 3f, 0f);
 
         toastText = CreateUIText(bgObj.transform, "ToastText", "",
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(464f, 30f), 24,
             TextAlignmentOptions.Center, true);
-        toastText.color = Color.white;
+        toastText.color = ToastTextWarmCream;
         toastText.fontStyle = FontStyles.Bold;
+        toastText.outlineWidth = 0.1f;
         toastText.rectTransform.anchorMin = Vector2.zero;
         toastText.rectTransform.anchorMax = Vector2.one;
         toastText.rectTransform.offsetMin = new Vector2(20f, 6f);

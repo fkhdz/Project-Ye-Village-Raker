@@ -2,6 +2,7 @@ using UnityEngine;
 #if UNITY_EDITOR
 using Input = VillageEditorInput;
 #endif
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Interaksi tong sampah (sesuai dokumen 04).
@@ -40,10 +41,10 @@ public class TrashBin : MonoBehaviour
                 break;
         }
 
-        if (!string.IsNullOrEmpty(labelText))
+        if (!string.IsNullOrEmpty(labelText) && GetComponentInChildren<WorldLabelBillboard>(true) == null)
         {
-            // Modul 14: tinggi label distandarkan agar tidak tenggelam / menabrak tutup tong.
-            WorldLabelBillboard.CreateLabel(transform, labelText, labelColor, new Vector3(0f, 2.0f, 0f));
+            // Modul 14 & Fase 22: tinggi label di atas tutup kubah (~1.10m) dan di bawah atap kanopi TPS.
+            WorldLabelBillboard.CreateLabel(transform, labelText, labelColor, new Vector3(0f, 1.65f, 0f));
         }
     }
 
@@ -108,6 +109,10 @@ public class TrashBin : MonoBehaviour
 
         if (thrownTrash == acceptedTrashTag)
         {
+            bool bonusMesin = (thrownTrash == "Organik" && ScoreManager.instance.hasCompostMachine)
+                || (thrownTrash == "Anorganik" && ScoreManager.instance.hasPressMachine);
+            int earnedPoints = bonusMesin ? 20 : 10;
+
             ScoreManager.instance.AddScore(thrownTrash);
 
             if (AudioManager.Instance != null)
@@ -120,20 +125,35 @@ public class TrashBin : MonoBehaviour
                 VFXManager.instance.PlayCorrectVFX(transform.position + Vector3.up * 2f);
             }
 
-            // Toast feedback: pilah benar
-            if (UIManager.instance != null)
-            {
-                bool bonusMesin = false;
-                if (thrownTrash == "Organik" && ScoreManager.instance.hasCompostMachine) bonusMesin = true;
-                if (thrownTrash == "Anorganik" && ScoreManager.instance.hasPressMachine) bonusMesin = true;
+            bool isZona2 = Zona2WaterPurificationController.Instance != null
+                || string.Equals(SceneManager.GetActiveScene().name, "Level2_Zona2_Pinggiran", System.StringComparison.OrdinalIgnoreCase);
+            bool riverMilestoneTriggered = false;
+            int zona2Total = 0;
+            int zona2Target = Zona2WaterPurificationController.Instance != null
+                ? Zona2WaterPurificationController.Instance.FullCleanTarget
+                : 20;
 
-                string msg = "+Poin! Pilah " + acceptedTrashTag + " Benar!";
+            if (isZona2)
+            {
+                zona2Total = Zona2WaterPurificationController.RegisterTrashDisposed(1, out riverMilestoneTriggered);
+            }
+
+            // Toast feedback: pilah benar (jangan timpa toast milestone sungai 50%/100%)
+            if (UIManager.instance != null && !riverMilestoneTriggered)
+            {
+                string msg = "+" + earnedPoints + " Poin! Pilah " + acceptedTrashTag + " Benar!";
                 Color feedColor = new Color(0.4f, 0.73f, 0.42f);
                 if (bonusMesin)
                 {
-                    msg += " Bonus Mesin Aktif!";
+                    msg += " (Bonus Mesin)";
                     feedColor = new Color(1f, 0.84f, 0.31f);
                 }
+
+                if (isZona2 && zona2Total < zona2Target)
+                {
+                    msg += " | Sungai Jernih: " + zona2Total + "/" + zona2Target + " sampah";
+                }
+
                 UIManager.instance.ShowFeedback(msg, feedColor);
             }
 

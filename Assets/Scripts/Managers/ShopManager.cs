@@ -3,6 +3,7 @@ using UnityEngine;
 using Input = VillageEditorInput;
 #endif
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
 
@@ -39,13 +40,18 @@ public class ShopManager : MonoBehaviour
     private bool isShopOpen;
     private bool renovasiBought;
 
+    private static bool IsLevel1Scene()
+    {
+        return string.Equals(SceneManager.GetActiveScene().name, "Level1_Zona1_Pinggiran", System.StringComparison.OrdinalIgnoreCase);
+    }
+
     public bool IsItemAllowed(int index)
     {
         switch (index)
         {
             case 0: return sellKantong;
             case 1: return sellBoots;
-            case 2: return sellSarungTangan;
+            case 2: return sellSarungTangan && !IsLevel1Scene();
             case 3: return sellGerobak;
             case 4: return sellMesinKompos;
             case 5: return sellMesinPress;
@@ -306,6 +312,12 @@ public class ShopManager : MonoBehaviour
 
     public void BuySarungTangan()
     {
+        if (!IsItemAllowed(2))
+        {
+            UIManager.instance?.ShowFeedback("Sarung Tangan baru tersedia mulai Zona 2.", new Color(1f, 0.5f, 0.5f));
+            return;
+        }
+
         if (playerInventory == null)
         {
             return;
@@ -574,7 +586,9 @@ public class ShopManager : MonoBehaviour
         const float contentWidth = cardWidth - 2f * padding;
         const float saldoTop = padding + titleHeight + titleGap;
         const float listTop = saldoTop + saldoHeight + listGap;
-        float listHeight = count * rowHeight + Mathf.Max(0, count - 1) * rowGap;
+        float effectiveRowHeight = count <= 3 ? 50f : rowHeight;
+        float effectiveRowGap = count <= 3 ? 10f : rowGap;
+        float listHeight = count * effectiveRowHeight + Mathf.Max(0, count - 1) * effectiveRowGap;
         float cardHeight = listTop + listHeight + footerGap + closeHeight + padding;
         Transform card = VillageMenuStyle.CreateFramedCard(shopUIPanel.transform, "ShopCard", new Vector2(cardWidth, cardHeight), true).transform;
         Vector2 top = new Vector2(.5f, 1f);
@@ -586,9 +600,9 @@ public class ShopManager : MonoBehaviour
         for (int i = 0; i < actions.Length; i++)
         {
             if (!IsItemAllowed(i)) continue;
-            float rowCenter = listTop + rowHeight / 2f + row++ * (rowHeight + rowGap);
+            float rowCenter = listTop + effectiveRowHeight / 2f + row++ * (effectiveRowHeight + effectiveRowGap);
             Button button = VillageMenuStyle.CreateStyledButton(card, "Item_" + i, ItemNames[i], 19f, top,
-                Vector2.down * rowCenter, new Vector2(contentWidth, rowHeight), VillageMenuStyle.ButtonVariant.Secondary);
+                Vector2.down * rowCenter, new Vector2(contentWidth, effectiveRowHeight), VillageMenuStyle.ButtonVariant.Secondary);
             var label = button.GetComponentInChildren<TextMeshProUGUI>();
             label.alignment = TextAlignmentOptions.MidlineLeft;
             label.enableAutoSizing = true;

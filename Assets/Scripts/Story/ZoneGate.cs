@@ -43,6 +43,11 @@ public class ZoneGate : MonoBehaviour
 
     private void Awake()
     {
+        if (string.Equals(gateId, "Zone3", System.StringComparison.OrdinalIgnoreCase) && price == 300)
+        {
+            price = 750;
+        }
+
         BoxCollider col = GetComponent<BoxCollider>();
         if (col != null) col.isTrigger = true;
         if (gateVisuals == null) gateVisuals = GetComponent<ZoneGateVisuals>();

@@ -18,6 +18,7 @@ public static class GameSession
     public static bool HasCompostMachine { get; set; } = false;
     public static bool HasPressMachine { get; set; } = false;
     public static bool HasGerobak { get; set; } = false;
+    public static int Zona2DisposedCount { get; set; } = 0;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
@@ -61,6 +62,11 @@ public static class GameSession
             CurrentPoin = ScoreManager.instance.currentPoin;
             HasCompostMachine = ScoreManager.instance.hasCompostMachine;
             HasPressMachine = ScoreManager.instance.hasPressMachine;
+        }
+
+        if (Zona2WaterPurificationController.Instance != null)
+        {
+            Zona2DisposedCount = Mathf.Max(Zona2DisposedCount, Zona2WaterPurificationController.Instance.CleanedCount);
         }
 
         GameObject player = GameObject.FindWithTag("Player");
@@ -152,6 +158,7 @@ public static class GameSession
         HasCompostMachine = false;
         HasPressMachine = false;
         HasGerobak = false;
+        Zona2DisposedCount = 0;
 
         Debug.Log("[GameSession] Sesi di-reset ke nilai default.");
     }

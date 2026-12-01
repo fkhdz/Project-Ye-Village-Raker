@@ -1,19 +1,20 @@
 using UnityEngine;
 
 /// <summary>
-/// Modul 17: Purifikasi air sungai Zona 2 secara real-time (SDG 6 - Clean Water).
+/// Modul 17 &amp; Fase 22: Purifikasi air sungai Zona 2 secara real-time (SDG 6 - Clean Water).
 /// Dipasang pada GameObject "Zona2_RiverWater" (bersama Zona2WaterVisual).
-/// - Mendengarkan TrashSpawner.OnZona2TrashCleaned dan menaikkan kebersihan air secara halus.
-/// - Menghidupkan partikel kilau air bersih secara bertahap setelah 45% bersih.
-/// - Memberi feedback milestone 50% dan 100% lewat toast UIManager.
-/// - Menyediakan ForceFullClean() untuk sinkronisasi ending dan AddDebugCleanStep() untuk demo (F7).
+/// - Dipicu oleh pembuangan sampah benar di TrashBin Zona 2 (10 sampah = 50%, 20 sampah = 100%).
+/// - Progres disimpan pada GameSession.Zona2DisposedCount agar tidak reset saat pindah zona.
+/// - Menyediakan ForceFullClean() untuk ending dan AddDebugCleanStep() untuk demo (F7).
 /// </summary>
 [RequireComponent(typeof(Zona2WaterVisual))]
 public class Zona2WaterPurificationController : MonoBehaviour
 {
+    public static Zona2WaterPurificationController Instance { get; private set; }
+
     [Header("Progres Purifikasi (SDG 6)")]
-    [Tooltip("Jumlah sampah Zona 2 yang perlu dipungut agar air 100% jernih.")]
-    [SerializeField] private int trashTargetForFullClean = 12;
+    [Tooltip("Jumlah sampah Zona 2 yang perlu dibuang ke tong agar air 100% jernih.")]
+    [SerializeField] private int trashTargetForFullClean = 20;
     [Tooltip("Kecepatan transisi kebersihan per detik (0.65 = ~1,5 detik untuk transisi penuh).")]
     [SerializeField] private float transitionSpeed = 0.65f;
     [SerializeField] private Zona2WaterVisual waterVisual = null;
@@ -37,26 +38,52 @@ public class Zona2WaterPurificationController : MonoBehaviour
     private bool sparkleEmissionCached;
     private ParticleSystem.EmissionModule sparkleEmission;
 
+    public int FullCleanTarget => Mathf.Max(20, trashTargetForFullClean);
+    public int HalfCleanTarget => Mathf.Max(1, FullCleanTarget / 2);
+
     /// <summary>Kebersihan air saat ini (0 = keruh, 1 = jernih).</summary>
     public float CurrentCleanliness => currentCleanliness;
 
-    /// <summary>Jumlah sampah Zona 2 yang sudah tercatat dibersihkan.</summary>
+    /// <summary>Jumlah sampah Zona 2 yang sudah tercatat dibuang dengan benar.</summary>
     public int CleanedCount => cleanedCount;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        Instance = null;
+    }
 
     private void Awake()
     {
+        Instance = this;
         CacheReferences();
+
+        cleanedCount = Mathf.Max(cleanedCount, GameSession.Zona2DisposedCount);
+        targetCleanliness = ComputeStageCleanliness(cleanedCount);
+        currentCleanliness = targetCleanliness;
+        milestone50Shown = targetCleanliness >= 0.5f;
+        milestone100Shown = targetCleanliness >= 1f;
+
+        if (waterVisual != null)
+        {
+            waterVisual.SetCleanliness(currentCleanliness);
+        }
+
+        UpdateSparkles();
     }
 
     private void OnEnable()
     {
+        Instance = this;
         CacheReferences();
-        TrashSpawner.OnZona2TrashCleaned += HandleZona2TrashCleaned;
     }
 
-    private void OnDisable()
+    private void OnDestroy()
     {
-        TrashSpawner.OnZona2TrashCleaned -= HandleZona2TrashCleaned;
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 
     private void CacheReferences()
@@ -74,10 +101,11 @@ public class Zona2WaterPurificationController : MonoBehaviour
         }
     }
 
-    private void HandleZona2TrashCleaned(int totalCleaned)
+    private float ComputeStageCleanliness(int count)
     {
-        // Max() agar langkah debug (F7) tidak diturunkan oleh hitungan event asli.
-        cleanedCount = Mathf.Max(cleanedCount, totalCleaned);
+        if (forceFullClean || count >= FullCleanTarget) return 1f;
+        if (count >= HalfCleanTarget) return 0.5f;
+        return 0f;
     }
 
     private void Update()
@@ -87,9 +115,7 @@ public class Zona2WaterPurificationController : MonoBehaviour
             return;
         }
 
-        int target = Mathf.Max(1, trashTargetForFullClean);
-        targetCleanliness = forceFullClean ? 1f : Mathf.Clamp01((float)cleanedCount / target);
-
+        targetCleanliness = ComputeStageCleanliness(cleanedCount);
         currentCleanliness = Mathf.MoveTowards(currentCleanliness, targetCleanliness, transitionSpeed * Time.deltaTime);
         waterVisual.SetCleanliness(currentCleanliness);
 
@@ -121,24 +147,34 @@ public class Zona2WaterPurificationController : MonoBehaviour
         }
     }
 
-    private void CheckMilestones()
+    private bool CheckMilestones()
     {
         if (!showMilestoneToast)
         {
-            return;
+            return false;
         }
 
-        if (!milestone50Shown && targetCleanliness >= 0.5f)
+        bool triggered = false;
+
+        if (!milestone50Shown && targetCleanliness >= 0.5f && targetCleanliness < 1f)
         {
             milestone50Shown = true;
             Notify("Air Sungai Mulai Jernih! (50%)", new Color(0.45f, 0.83f, 0.95f));
+            triggered = true;
+        }
+        else if (!milestone50Shown && targetCleanliness >= 1f)
+        {
+            milestone50Shown = true;
         }
 
         if (!milestone100Shown && targetCleanliness >= 1f)
         {
             milestone100Shown = true;
             Notify("Sungai Desa Kembali Jernih! (SDG 6 Tercapai!)", new Color(0.35f, 0.9f, 0.75f));
+            triggered = true;
         }
+
+        return triggered;
     }
 
     private static void Notify(string message, Color color)
@@ -151,22 +187,51 @@ public class Zona2WaterPurificationController : MonoBehaviour
         Debug.Log("[Zona2Water] " + message);
     }
 
+    public static int RegisterTrashDisposed(int amount = 1)
+    {
+        return RegisterTrashDisposed(amount, out _);
+    }
+
+    public static int RegisterTrashDisposed(int amount, out bool milestoneTriggered)
+    {
+        int safeAmount = Mathf.Max(1, amount);
+        GameSession.Zona2DisposedCount = Mathf.Max(0, GameSession.Zona2DisposedCount + safeAmount);
+        milestoneTriggered = false;
+
+        if (Instance != null)
+        {
+            milestoneTriggered = Instance.ApplyDisposedCount(GameSession.Zona2DisposedCount);
+        }
+
+        return GameSession.Zona2DisposedCount;
+    }
+
+    private bool ApplyDisposedCount(int totalDisposed)
+    {
+        cleanedCount = Mathf.Max(cleanedCount, totalDisposed);
+        GameSession.Zona2DisposedCount = Mathf.Max(GameSession.Zona2DisposedCount, cleanedCount);
+        targetCleanliness = ComputeStageCleanliness(cleanedCount);
+        return CheckMilestones();
+    }
+
     /// <summary>
     /// Sinkronisasi ending: paksa air jernih 100% saat Balai Desa selesai direnovasi.
     /// </summary>
     public void ForceFullClean()
     {
         forceFullClean = true;
-        cleanedCount = Mathf.Max(cleanedCount, Mathf.Max(1, trashTargetForFullClean));
+        cleanedCount = Mathf.Max(cleanedCount, FullCleanTarget);
+        GameSession.Zona2DisposedCount = Mathf.Max(GameSession.Zona2DisposedCount, cleanedCount);
+        targetCleanliness = 1f;
     }
 
     /// <summary>
-    /// Pintasan demo/QA (F7): tambah progres pembersihan tanpa memungut sampah.
+    /// Pintasan demo/QA (F7): tambah progres pembersihan sungai secara langsung.
     /// </summary>
     public void AddDebugCleanStep(int steps = 3)
     {
         int safeSteps = Mathf.Max(1, steps);
-        cleanedCount = Mathf.Max(0, cleanedCount + safeSteps);
-        Debug.Log("[Zona2Water] Debug step +" + safeSteps + " -> " + cleanedCount + "/" + trashTargetForFullClean);
+        int total = RegisterTrashDisposed(safeSteps, out _);
+        Debug.Log("[Zona2Water] Debug step +" + safeSteps + " -> " + total + "/" + FullCleanTarget);
     }
 }

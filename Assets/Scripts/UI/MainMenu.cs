@@ -185,7 +185,7 @@ public class MainMenu : MonoBehaviour
             "<color=#F4D36A>Kontrol:</color>  <b>WASD</b> Bergerak  •  <b>Mouse</b> Putar Kamera  •  <b>[E]</b> Ambil / Buang Sampah, Buka Toko & Gerbang  •  <b>[Esc]</b> Jeda.\n\n" +
             "<color=#F4D36A>Tong Pemilahan:</color>  <b>HIJAU</b> = Organik  •  <b>KUNING</b> = Anorganik  •  <b>MERAH</b> = Sampah B3 (Salah tong = -5 Poin).\n\n" +
             "<color=#F4D36A>Zona 1 (Pinggiran):</color>  Pilah sampah Organik & Anorganik, bicara dengan Tetua Desa, lalu buka Gerbang Zona 2 (<b>150 Poin</b>).\n\n" +
-            "<color=#F4D36A>Zona 2 (Bantaran Sungai):</color>  Waspada sampah <b>B3</b> (beli Sarung Tangan agar tidak melambat), bersihkan tepi sungai agar air kembali jernih, lalu buka Gerbang Zona 3 (<b>300 Poin</b>).\n\n" +
+            "<color=#F4D36A>Zona 2 (Bantaran Sungai):</color>  Waspada sampah <b>B3</b> (beli Sarung Tangan agar tidak melambat), buang <b>20 sampah</b> ke tong agar sungai kembali jernih (SDG 6), lalu buka Gerbang Zona 3 (<b>750 Poin</b>).\n\n" +
             "<color=#F4D36A>Zona 3 (Alun-Alun Balai Desa):</color>  Bersihkan alun-alun, kumpulkan <b>1500 Poin</b>, lalu beli <b>Renovasi Balai Desa</b> di Toko Tetua Desa untuk memenangkan permainan!\n\n" +
             "<color=#F4D36A>Tips Tas:</color>  Antrean tas memakai sistem <b>FIFO</b> (<i>First In First Out</i>) — perhatikan indikator slot di pojok kiri atas.",
             20f, TextAlignmentOptions.TopLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(856f, 440f),

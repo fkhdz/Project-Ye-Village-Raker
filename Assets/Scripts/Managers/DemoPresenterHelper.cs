@@ -100,8 +100,16 @@ public class DemoPresenterHelper : MonoBehaviour
             return;
         }
 
+        int before = water.CleanedCount;
         water.AddDebugCleanStep(3);
-        ShowToast("[DEMO] Air Sungai Zona 2 +3 Langkah Purifikasi (SDG 6)", HexColor("#4DD0E1"));
+        int after = water.CleanedCount;
+        int half = water.HalfCleanTarget;
+        int full = water.FullCleanTarget;
+        bool crossedMilestone = (before < half && after >= half) || (before < full && after >= full);
+        if (!crossedMilestone)
+        {
+            ShowToast("[DEMO] Sungai Zona 2 +3 Langkah (" + after + "/" + full + " sampah)", HexColor("#4DD0E1"));
+        }
     }
 
     private void SpawnDemoTrash()
@@ -113,140 +121,18 @@ public class DemoPresenterHelper : MonoBehaviour
             return;
         }
 
-        Transform player = GetPlayerTransform();
-        if (player == null)
+        int spawned = spawner.SpawnRandomBatch(3);
+        if (spawned > 0)
         {
-            ShowToast("[DEMO] Player Kades tidak ditemukan.", HexColor("#FF5252"));
-            return;
-        }
-
-        // Modul 16: ambil dari koleksi prefab terbaru agar demo memamerkan model 3D baru.
-        GameObject organik = spawner.GetRandomPrefabForCategory("Organik");
-        GameObject anorganik = spawner.GetRandomPrefabForCategory("Anorganik");
-        GameObject b3 = spawner.GetRandomPrefabForCategory("B3");
-
-        if (organik == null) organik = PickPrefab(spawner.trashPrefabs, "Organik", 0);
-        if (anorganik == null) anorganik = PickPrefab(spawner.trashPrefabs, "Anorganik", 1);
-        if (b3 == null) b3 = PickPrefab(spawner.trashPrefabs, "B3", 2);
-
-        Vector3 forward = player.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 0.001f)
-        {
-            forward = Vector3.forward;
-        }
-        forward.Normalize();
-
-        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-        Vector3 center = player.position + forward * 2.2f;
-
-        // Modul 18A (BUG-01): tiga titik melengkung 1.6m kiri-tengah-kanan,
-        // lalu ditempel ke tanah via raycast agar tidak melayang setinggi pinggang.
-        Vector3 leftPoint = center - right * 1.6f;
-        Vector3 rightPoint = center + right * 1.6f;
-
-        int spawned = 0;
-        if (SpawnTrash(organik, SnapToGround(leftPoint))) spawned++;
-        if (SpawnTrash(anorganik, SnapToGround(center))) spawned++;
-        if (SpawnTrash(b3, SnapToGround(rightPoint))) spawned++;
-
-        if (spawned == 3)
-        {
-            ShowToast("[DEMO] 3 Sampah Uji (Organik, Anorganik, B3) Disiapkan", HexColor("#4DD0E1"));
+            string msg = spawner.IsZona1Scene()
+                ? "[DEMO] " + spawned + " Sampah Acak (Organik & Anorganik) Disebar di Zona 1"
+                : "[DEMO] " + spawned + " Sampah Acak (Organik, Anorganik, B3) Disebar di Arena";
+            ShowToast(msg, HexColor("#4DD0E1"));
         }
         else
         {
-            ShowToast("[DEMO] Hanya " + spawned + "/3 sampah uji yang berhasil dibuat.", HexColor("#FFB74D"));
+            ShowToast("[DEMO] Tidak ditemukan ruang kosong aman untuk spawn sampah acak.", HexColor("#FFB74D"));
         }
-    }
-
-    private static bool SpawnTrash(GameObject prefab, Vector3 position)
-    {
-        if (prefab == null)
-        {
-            return false;
-        }
-
-        GameObject spawned = UnityEngine.Object.Instantiate(prefab, position, Quaternion.identity);
-        spawned.name = "[DEMO] " + prefab.name;
-        return true;
-    }
-
-    /// <summary>
-    /// Modul 18A (BUG-01): raycast ke bawah dari Y+5 terhadap permukaan tanah,
-    /// abaikan Player dan sampah lain, lalu kembalikan posisi yang menempel di tanah.
-    /// </summary>
-    private static Vector3 SnapToGround(Vector3 position)
-    {
-        RaycastHit[] hits = Physics.RaycastAll(
-            new Vector3(position.x, position.y + 5f, position.z),
-            Vector3.down,
-            20f,
-            ~0,
-            QueryTriggerInteraction.Ignore);
-
-        if (hits != null && hits.Length > 0)
-        {
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
-            for (int i = 0; i < hits.Length; i++)
-            {
-                Collider col = hits[i].collider;
-                if (col == null)
-                {
-                    continue;
-                }
-
-                if (col.GetComponentInParent<PlayerController>() != null)
-                {
-                    continue;
-                }
-
-                if (col.GetComponentInParent<TrashItem>() != null)
-                {
-                    continue;
-                }
-
-                if (col.gameObject.layer == LayerMask.NameToLayer("Ignore Raycast"))
-                {
-                    continue;
-                }
-
-                return new Vector3(position.x, hits[i].point.y, position.z);
-            }
-        }
-
-        return position;
-    }
-
-    private static GameObject PickPrefab(GameObject[] prefabs, string keyword, int fallbackIndex)
-    {
-        if (prefabs == null || prefabs.Length == 0)
-        {
-            return null;
-        }
-
-        for (int i = 0; i < prefabs.Length; i++)
-        {
-            GameObject prefab = prefabs[i];
-            if (prefab == null)
-            {
-                continue;
-            }
-
-            // Cek Tag lebih dulu: "Anorganik" mengandung kata "Organik".
-            if (string.Equals(prefab.tag, keyword, StringComparison.OrdinalIgnoreCase))
-            {
-                return prefab;
-            }
-
-            if (prefab.name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return prefab;
-            }
-        }
-
-        return fallbackIndex >= 0 && fallbackIndex < prefabs.Length ? prefabs[fallbackIndex] : null;
     }
 
     private void AddDemoPoints()
