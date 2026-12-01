@@ -82266,14 +82266,10 @@ MonoBehaviour:
   playerController: {fileID: 544411519}
   playerInventory: {fileID: 544411523}
   gerobakVisual: {fileID: 375283180}
-  mesinKomposVisual: {fileID: 66741070}
-  mesinPressVisual: {fileID: 545190357}
   sellKantong: 1
   sellBoots: 1
   sellSarungTangan: 1
   sellGerobak: 1
-  sellMesinKompos: 1
-  sellMesinPress: 1
   sellRenovasi: 0
 --- !u!136 &1167622070
 CapsuleCollider:
@@ -86432,8 +86428,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScoreManager
   currentPoin: 0
-  hasCompostMachine: 0
-  hasPressMachine: 0
 --- !u!4 &1221086893
 Transform:
   m_ObjectHideFlags: 0
