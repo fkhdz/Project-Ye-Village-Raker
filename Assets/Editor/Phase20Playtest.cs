@@ -316,7 +316,7 @@ public static class Phase20Playtest
         int shopGuard = Points; yield return Tap(KeyCode.F9);
         Need(Points == shopGuard, "Shortcut demo bocor saat toko");
         Layout(Shop.shopUIPanel.transform);
-        Need((GameObject.Find("Item_6") != null) == (Zone == 3), "Filter renovasi");
+        Need((GameObject.Find("Item_4") != null) == (Zone == 3), "Filter renovasi");
     }
     static IEnumerator ShopClose()
     {
@@ -438,7 +438,7 @@ public static class Phase20Playtest
         cleaned=water.CleanedCount; yield return Tap(KeyCode.F7); Need(water.CleanedCount==cleaned+3,"F7 air");
         while(water.CleanedCount<12) yield return Tap(KeyCode.F7); yield return Wait(()=>water.CurrentCleanliness>=.99f,"Air jernih");
         yield return Overview("Sungai-jernih", new Vector3(16,10,-6), new Vector3(0,0,4));
-        yield return Funds(2500); yield return ShopOpen(); Click("Item_2"); Click("Item_3"); Click("Item_4"); Click("Item_5");
+        yield return Funds(2500); yield return ShopOpen(); Click("Item_2"); Click("Item_3");
         Need(!Kades.isSlowed && Bag.hasThickGloves,"Sarung tangan menghapus B3"); yield return ShopClose();
         Move(new Vector3(0,.1f,27)); yield return Delay(.3);
         yield return Overview("Utara-Z2", new Vector3(0,19,18), new Vector3(0,0,45)); yield return Movement("Z2-Boots");
@@ -455,7 +455,7 @@ public static class Phase20Playtest
         Need(StoryProgress.zone2GateUnlocked && StoryProgress.zone3GateUnlocked && StoryProgress.zone3IntroDone,"Status gerbang hilang");
         var gm=GameManager.instance; Vector3 hall=gm.balaiDesaRusak.transform.position + Vector3.up*1.6f;
         yield return Overview("Plaza-sebelum", hall + new Vector3(9,7,-16), hall);
-        yield return Funds(1500); yield return ShopOpen(); yield return Shot("Shop-Z3"); int prior=Points; Click("Item_6");
+        yield return Funds(1500); yield return ShopOpen(); yield return Shot("Shop-Z3"); int prior=Points; Click("Item_4");
         yield return null;
         Need(gm.IsVictory && !gm.IsVictoryPanelVisible, "Panel victory muncul sebelum jeda sinematik");
         Need(UIManager.instance != null && UIManager.instance.IsToastVisible, "Toast renovasi tidak terlihat");
@@ -490,14 +490,14 @@ public static class Phase20Playtest
     static void CheckUpgrades()
     {
         Need(Bag.maxCapacity==7 && Bag.hasThickGloves && Kades.moveSpeed==7.5f && Shop.gerobakVisual && Shop.gerobakVisual.activeInHierarchy
-            && Shop.gerobakVisual.transform.IsChildOf(Kades.transform) && ScoreManager.instance.hasCompostMachine && ScoreManager.instance.hasPressMachine,"Persistensi upgrade zona " + Zone);
+            && Shop.gerobakVisual.transform.IsChildOf(Kades.transform),"Persistensi upgrade zona " + Zone);
     }
-    static void CheckReset() => Need(Points==0 && Bag.maxCapacity==1 && Bag.carriedTrash.Count==0 && !Bag.hasThickGloves && !ScoreManager.instance.hasCompostMachine && !ScoreManager.instance.hasPressMachine && !StoryProgress.zone2GateUnlocked && !StoryProgress.zone3GateUnlocked && DialogueManager.Instance.IsOpen,"Reset harus kembali ke Opening tanpa upgrade");
+    static void CheckReset() => Need(Points==0 && Bag.maxCapacity==1 && Bag.carriedTrash.Count==0 && !Bag.hasThickGloves && !StoryProgress.zone2GateUnlocked && !StoryProgress.zone3GateUnlocked && DialogueManager.Instance.IsOpen,"Reset harus kembali ke Opening tanpa upgrade");
     static void CheckPlaza()
     {
         var root=GameObject.Find("Zona3_BalaiDesa").transform;
         var obstacles=root.GetComponentsInChildren<Collider>().Where(c=>!c.isTrigger && (c.name.IndexOf("bench",StringComparison.OrdinalIgnoreCase)>=0 || c.name.IndexOf("tree",StringComparison.OrdinalIgnoreCase)>=0 || c.name.IndexOf("fence",StringComparison.OrdinalIgnoreCase)>=0)).ToArray();
-        var anchors=new[]{Shop.transform,Shop.mesinKomposVisual.transform,Shop.mesinPressVisual.transform,GameObject.Find("Exit_Back_To_Zone2").transform}.Concat(All<TrashBin>().Select(b=>b.transform));
+        var anchors=new[]{Shop.transform,GameObject.Find("Exit_Back_To_Zone2").transform}.Concat(All<TrashBin>().Select(b=>b.transform));
         foreach(var a in anchors) Need(!obstacles.Any(c=>c.bounds.SqrDistance(a.position+Vector3.up*.5f)<.16f),"Objek berhimpit di plaza: " + a.name);
         Pass("Plaza, Tetua, mesin, bin dan portal; 12 tumpukan + 22 dinamis, tiga kategori");
     }

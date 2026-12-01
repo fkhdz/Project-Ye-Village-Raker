@@ -126,7 +126,6 @@ public static class Phase20PolishTool
                 {
                     sb.AppendLine("  shop: sellKantong=" + shop.sellKantong + " sellBoots=" + shop.sellBoots
                         + " sellSarungTangan=" + shop.sellSarungTangan + " sellGerobak=" + shop.sellGerobak
-                        + " sellMesinKompos=" + shop.sellMesinKompos + " sellMesinPress=" + shop.sellMesinPress
                         + " sellRenovasi=" + shop.sellRenovasi + " shopUIPanel=" + (shop.shopUIPanel != null ? shop.shopUIPanel.name : "null"));
                 }
             }

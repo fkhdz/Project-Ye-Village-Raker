@@ -4,10 +4,7 @@ using UnityEngine;
 using Input = VillageEditorInput;
 #endif
 
-/// <summary>
-/// Pergerakan Kades (third-person, camera-relative) sesuai dokumen 02.
-/// Dipasang pada GameObject "Kades" yang memiliki Rigidbody + CapsuleCollider.
-/// </summary>
+// Mengatur pergerakan Kades relatif terhadap kamera, animasi jalan, langkah kaki, dan efek lumpur/B3.
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour
 {
@@ -26,14 +23,16 @@ public class PlayerController : MonoBehaviour
     public bool IsInMud => activeMudPuddles.Count > 0;
     private bool SlowedByMud => IsInMud && !HasMudProtection();
 
-    // BuyBoots sets the base speed to 7.5; GameSession restores that same value on arrival.
+    // Sepatu Boots menaikkan kecepatan dasar menjadi 7.5 dan melindungi karakter dari efek lumpur.
     public bool HasMudProtection() => moveSpeed >= 7.5f;
 
+    // Mencatat genangan lumpur yang sedang diinjak pemain.
     public void EnterMud(MudPuddleHazard puddle)
     {
         if (isActiveAndEnabled && puddle != null) activeMudPuddles.Add(puddle);
     }
 
+    // Menghapus genangan lumpur dari daftar saat pemain keluar dari area genangan.
     public void ExitMud(MudPuddleHazard puddle) => activeMudPuddles.Remove(puddle);
 
     private void OnDisable() => activeMudPuddles.Clear();
@@ -49,6 +48,7 @@ public class PlayerController : MonoBehaviour
     private bool isMoving;
     private Vector3 inputDirection;
 
+    // Menyiapkan Rigidbody, Animator karakter, serta referensi kamera utama.
     private void Start()
     {
         rb = GetComponent<Rigidbody>();
@@ -70,13 +70,13 @@ public class PlayerController : MonoBehaviour
             anim.applyRootMotion = false;
         }
 
-        // Fallback aman: jika slot Cam belum diisi di Inspector.
         if (cam == null && Camera.main != null)
         {
             cam = Camera.main.transform;
         }
     }
 
+    // Membaca input gerak WASD, mengatur kecepatan animasi jalan, dan memutar suara langkah.
     private void Update()
     {
         bool blocked = PauseMenu.isPaused || Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked;
@@ -93,7 +93,6 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Baca input di Update() agar responsif dan status animasi tidak berkedip di antara FixedUpdate.
         float horizontal = Input.GetAxisRaw("Horizontal");
         float vertical = Input.GetAxisRaw("Vertical");
         inputDirection = new Vector3(horizontal, 0f, vertical);
@@ -118,8 +117,6 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        // Suara langkah kaki memakai cooldown timer.
-        // Alternatif resmi: Animation Event pada animasi Walk (lihat AudioManager.PlayFootstep).
         if (!isMoving)
         {
             footstepTimer = 0f;
@@ -138,6 +135,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // Menggerakkan Rigidbody secara horizontal dengan mempertimbangkan debuff B3, lumpur, dan gravitasi.
     private void FixedUpdate()
     {
         if (PauseMenu.isPaused || Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked)
@@ -146,32 +144,26 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Kecepatan aktual: debuff B3 mengurangi 40% kecepatan.
         float currentSpeed = isSlowed ? moveSpeed * 0.6f : moveSpeed;
         if (SlowedByMud)
         {
-            // Keep the B3 penalty and a walkable floor, without ever accelerating a slower player.
             currentSpeed = Mathf.Clamp(currentSpeed * Mathf.Clamp01(mudSlowMultiplier), Mathf.Min(1.8f, currentSpeed), currentSpeed);
         }
 
         if (inputDirection.sqrMagnitude >= 0.01f && cam != null)
         {
-            // Arah gerak relatif kamera: sudut target memakai yaw kamera (sumbu Y).
             float targetAngle = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg + cam.eulerAngles.y;
 
-            // Rotasi karakter dihaluskan menuju arah gerak.
             float angle = Mathf.SmoothDampAngle(transform.eulerAngles.y, targetAngle, ref turnSmoothVelocity, turnSmoothTime);
             transform.rotation = Quaternion.Euler(0f, angle, 0f);
 
-            // Vektor gerak hasil rotasi target.
             Vector3 moveDir = Quaternion.Euler(0f, targetAngle, 0f) * Vector3.forward;
 
-            // Fisika Rigidbody: sumbu Y TIDAK diubah agar gravitasi bawaan tetap bekerja.
+            // Sumbu Y dibiarkan mengikuti gravitasi bawaan Rigidbody.
             rb.linearVelocity = new Vector3(moveDir.x * currentSpeed, rb.linearVelocity.y, moveDir.z * currentSpeed);
         }
         else
         {
-            // Diam: hentikan X/Z, biarkan Y (gravitasi) apa adanya.
             rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
         }
     }

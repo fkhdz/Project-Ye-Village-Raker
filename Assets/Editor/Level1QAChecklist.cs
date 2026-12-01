@@ -124,8 +124,8 @@ public static class Level1QAChecklist
         Check("ShopManager terpasang", shop != null, ref passed, ref failed);
         if (shop != null)
         {
-            bool filterCorrect = !shop.sellMesinKompos && !shop.sellMesinPress && !shop.sellRenovasi;
-            Check("Toko Level 1 mematikan penjualan Mesin & Renovasi", filterCorrect, ref passed, ref failed);
+            bool filterCorrect = !shop.sellRenovasi;
+            Check("Toko Level 1 mematikan penjualan Renovasi", filterCorrect, ref passed, ref failed);
         }
 
         // 8. Validasi UIManager & Target Zona

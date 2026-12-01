@@ -124,8 +124,6 @@ public static class ShopSetupBuilder
         shop.playerController = playerController;
         shop.playerInventory = playerInventory;
         shop.gerobakVisual = gerobak;
-        shop.mesinKomposVisual = mesinKompos;
-        shop.mesinPressVisual = mesinPress;
 
         EditorSceneManager.MarkSceneDirty(tetua.scene);
         AssetDatabase.SaveAssets();

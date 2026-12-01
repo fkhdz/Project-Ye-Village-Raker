@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// Menyimpan status progres cerita dan gerbang terbuka secara statis antar scene.
 public static class StoryProgress
 {
     public static bool openingRequested = false;
@@ -13,6 +14,7 @@ public static class StoryProgress
     public static bool zone3GateUnlocked = false;
     public static bool zone3IntroDone = false;
 
+    // Bernilai true saat tutorial kontrol atau kotak dialog sedang memblokir kontrol gameplay.
     public static bool IsGameplayInputBlocked
     {
         get
@@ -23,13 +25,14 @@ public static class StoryProgress
         }
     }
 
+    // Mereset progres cerita saat sesi Play dimulai ulang tanpa Domain Reload.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
     {
-        // Disable Domain Reload: progres sesi lama tidak boleh terbawa ke Play berikutnya.
         ResetAll();
     }
 
+    // Mendaftarkan listener pemuatan scene untuk mereset progres saat kembali ke MainMenu.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Initialize()
     {
@@ -42,6 +45,7 @@ public static class StoryProgress
         if (mode == LoadSceneMode.Single && scene.name == "MainMenu") Reset();
     }
 
+    // Mengembalikan seluruh bendera progres cerita ke kondisi awal.
     public static void Reset()
     {
         openingRequested = false;
@@ -55,6 +59,7 @@ public static class StoryProgress
         zone3IntroDone = false;
     }
 
+    // Memanggil Reset untuk mengosongkan seluruh progres cerita aktif.
     public static void ResetAll()
     {
         Reset();

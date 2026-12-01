@@ -710,8 +710,6 @@ public static class Phase19BFixTool
             shop.sellBoots = true;
             shop.sellSarungTangan = true;
             shop.sellGerobak = true;
-            shop.sellMesinKompos = true;
-            shop.sellMesinPress = true;
             shop.sellRenovasi = false;
 
             if (gerobak != null)

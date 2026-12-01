@@ -1,13 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Modul 15: Animasi visual air sungai Zona 2 (Bantaran Sungai Desa).
-/// Dipasang pada GameObject "Zona2_RiverWater".
-/// - Mengalirkan offset tekstur riak dari satu sisi ke sisi lain.
-/// - Menggerakkan foam/ripple strips secara sinusoidal + alpha pulse.
-/// - Menyediakan hook kebersihan air untuk Modul 17 (SDG 6 - Clean Water).
-/// Catatan: pewarnaan memakai MaterialPropertyBlock agar asset material tidak berubah permanen.
-/// </summary>
+// Mengatur animasi aliran sungai, riak busa, serta perubahan warna kejernihan air Zona 2.
 [RequireComponent(typeof(Renderer))]
 public class Zona2WaterVisual : MonoBehaviour
 {
@@ -21,7 +14,7 @@ public class Zona2WaterVisual : MonoBehaviour
     [Tooltip("Frekuensi gelombang foam strips (Hz).")]
     [SerializeField] private float rippleFrequency = 0.55f;
 
-    [Header("Water Cleanliness Colors (Hook Modul 17)")]
+    [Header("Warna Kejernihan Air")]
     [SerializeField] private Color pollutedColor = new Color(0.36f, 0.46f, 0.41f, 0.86f);
     [SerializeField] private Color cleanColor = new Color(0.22f, 0.66f, 0.85f, 0.78f);
     [Range(0f, 1f)] [SerializeField] private float cleanliness = 0f;
@@ -41,18 +34,21 @@ public class Zona2WaterVisual : MonoBehaviour
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
 
+    // Menyiapkan referensi material dan menerapkan warna awal air sungai.
     private void Awake()
     {
         CacheReferences();
         ApplyWaterColor(Color.Lerp(pollutedColor, cleanColor, cleanliness));
     }
 
+    // Memastikan warna air tersinkronisasi saat objek kembali diaktifkan.
     private void OnEnable()
     {
         CacheReferences();
         ApplyWaterColor(Color.Lerp(pollutedColor, cleanColor, cleanliness));
     }
 
+    // Mengambil Renderer dan menyimpan posisi dasar seluruh strip busa air.
     private void CacheReferences()
     {
         if (waterRenderer == null)
@@ -94,12 +90,14 @@ public class Zona2WaterVisual : MonoBehaviour
         }
     }
 
+    // Menggerakkan aliran tekstur permukaan dan animasi strip busa setiap frame.
     private void Update()
     {
         AnimateFlow();
         AnimateFoam();
     }
 
+    // Menggeser UV offset air secara bertahap lewat MaterialPropertyBlock.
     private void AnimateFlow()
     {
         if (waterRenderer == null)
@@ -114,6 +112,7 @@ public class Zona2WaterVisual : MonoBehaviour
         waterRenderer.SetPropertyBlock(waterBlock);
     }
 
+    // Menggerakkan strip busa air secara sinusoidal dan menyesuaikan transparansinya.
     private void AnimateFoam()
     {
         if (foamStrips == null || foamStrips.Length == 0 || foamBlocks == null)
@@ -153,23 +152,20 @@ public class Zona2WaterVisual : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Hook Modul 17: 0 = tercemar (kusam), 1 = bersih (biru jernih).
-    /// </summary>
+    // Mengubah tingkat kebersihan visual air sungai antara 0 (keruh) hingga 1 (jernih).
     public void SetCleanliness(float normalizedValue)
     {
         cleanliness = Mathf.Clamp01(normalizedValue);
         ApplyWaterColor(Color.Lerp(pollutedColor, cleanColor, cleanliness));
     }
 
+    // Mengembalikan nilai kebersihan air sungai saat ini.
     public float GetCleanliness()
     {
         return cleanliness;
     }
 
-    /// <summary>
-    /// Dipakai Editor Tool Modul 15 untuk mendaftarkan foam/ripple strips tanpa akses serialized field.
-    /// </summary>
+    // Mendaftarkan array transform strip busa air ke pengontrol visual.
     public void SetFoamStrips(Transform[] strips)
     {
         foamStrips = strips;
@@ -179,6 +175,7 @@ public class Zona2WaterVisual : MonoBehaviour
         CacheReferences();
     }
 
+    // Menerapkan warna air ke MaterialPropertyBlock tanpa memodifikasi asset material permanen.
     private void ApplyWaterColor(Color color)
     {
         if (waterRenderer == null)

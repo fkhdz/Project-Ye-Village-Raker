@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Komponen penanda volume area pemunculan sampah (Trash Spawner v2).
-/// Dipasang pada GameObject BoxCollider (isTrigger).
-/// Memiliki bobot peluang (weight) dan menggambar Gizmo hijau transparan di Scene View.
-/// </summary>
+// Menandai volume BoxCollider area pemunculan sampah acak serta menggambar Gizmo batas area di Editor.
 [RequireComponent(typeof(BoxCollider))]
 public class TrashSpawnArea : MonoBehaviour
 {
@@ -29,6 +25,7 @@ public class TrashSpawnArea : MonoBehaviour
         }
     }
 
+    // Memastikan BoxCollider area spawn selalu bertipe trigger.
     private void Awake()
     {
         if (AreaCollider != null)
@@ -37,10 +34,7 @@ public class TrashSpawnArea : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Menghasilkan titik acak (X, Z) di dalam batas collider area.
-    /// Y ditempatkan di bagian atas collider agar siap di-raycast ke bawah.
-    /// </summary>
+    // Menghasilkan titik koordinat acak di bagian atas volume collider untuk diraycast ke tanah.
     public Vector3 GetRandomPointInside()
     {
         BoxCollider col = AreaCollider;

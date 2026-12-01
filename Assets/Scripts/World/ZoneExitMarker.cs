@@ -5,12 +5,7 @@ using Input = VillageEditorInput;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Penanda titik keluar zona (Exit Marker) menuju zona berikutnya.
-/// Dipasang pada GameObject Exit_To_Zona2 dengan BoxCollider (isTrigger).
-/// Menyimpan sesi game (poin & upgrade) melalui GameSession sebelum memuat scene baru.
-/// Sesuai spesifikasi Prompt Map Level 1 bagian 4.7.
-/// </summary>
+// Mengatur portal perpindahan antar scene beserta validasi akses gerbang dan penyimpanan sesi.
 [RequireComponent(typeof(BoxCollider))]
 public class ZoneExitMarker : MonoBehaviour
 {
@@ -24,7 +19,7 @@ public class ZoneExitMarker : MonoBehaviour
     [Tooltip("Jika true, portal hanya bisa dipakai setelah akses zona berikutnya terbuka.")]
     public bool requireZoneAccess = true;
 
-    [Tooltip("ID gate yang harus terbuka di StoryFlow/StoryProgress jika requireZoneAccess aktif.")]
+    [Tooltip("ID gate yang harus terbuka jika requireZoneAccess aktif.")]
     public string requiredGateId = "Zone2";
 
     [Header("Metode Transisi")]
@@ -39,7 +34,6 @@ public class ZoneExitMarker : MonoBehaviour
     public int requiredScore = 250;
 
     [Header("Event")]
-    // Sesuai prompt 4.7: UnityEvent OnPlayerEnter
     public UnityEvent OnPlayerEnter;
     public UnityEvent OnZoneExitTriggered;
 
@@ -48,6 +42,7 @@ public class ZoneExitMarker : MonoBehaviour
 
     private bool isPlayerInside = false;
 
+    // Memastikan collider portal selalu bertipe trigger.
     private void Awake()
     {
         BoxCollider col = GetComponent<BoxCollider>();
@@ -57,12 +52,13 @@ public class ZoneExitMarker : MonoBehaviour
         }
     }
 
+    // Menangani masuknya Kades ke area portal dan menampilkan petunjuk perpindahan zona.
     private void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
 
         isPlayerInside = true;
-        OnPlayerEnter?.Invoke(); // Event sesuai spesifikasi prompt 4.7
+        OnPlayerEnter?.Invoke();
 
         if (!HasZoneAccess())
         {
@@ -87,6 +83,7 @@ public class ZoneExitMarker : MonoBehaviour
         }
     }
 
+    // Menghapus petunjuk interaksi portal ketika pemain meninggalkan area trigger.
     private void OnTriggerExit(Collider other)
     {
         if (!other.CompareTag("Player")) return;
@@ -95,6 +92,7 @@ public class ZoneExitMarker : MonoBehaviour
         UIManager.instance?.ClearInteractionPrompt("ZoneExit");
     }
 
+    // Memproses tombol [E] untuk berpindah zona saat pemain berdiri di depan portal.
     private void Update()
     {
         if (loadOnEnter || !isPlayerInside) return;
@@ -130,9 +128,7 @@ public class ZoneExitMarker : MonoBehaviour
         return gateKey;
     }
 
-    /// <summary>
-    /// Memvalidasi syarat dan memuat scene tujuan jika valid.
-    /// </summary>
+    // Memvalidasi akses gerbang dan poin lalu menyimpan sesi sebelum memuat scene tujuan.
     public void TryExecuteExit()
     {
         if (!HasZoneAccess())
@@ -143,7 +139,6 @@ public class ZoneExitMarker : MonoBehaviour
             return;
         }
 
-        // Cek syarat poin jika aktif
         if (requireTargetScore && ScoreManager.instance != null)
         {
             if (ScoreManager.instance.currentPoin < requiredScore)
@@ -155,7 +150,6 @@ public class ZoneExitMarker : MonoBehaviour
             }
         }
 
-        // Cek apakah scene tujuan terdaftar dan bisa dimuat
         if (string.IsNullOrEmpty(targetSceneName) || !Application.CanStreamedLevelBeLoaded(targetSceneName))
         {
             Debug.LogError("[ZoneExitMarker] Scene target '" + targetSceneName + "' tidak ditemukan atau belum ditambahkan ke Build Settings!");
@@ -167,7 +161,6 @@ public class ZoneExitMarker : MonoBehaviour
 
         UIManager.instance?.ClearInteractionPrompt("ZoneExit");
 
-        // Simpan state game ke sesi statis
         GameSession.SaveFromCurrentScene();
 
         OnZoneExitTriggered?.Invoke();

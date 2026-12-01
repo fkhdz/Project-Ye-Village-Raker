@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Komponen helper untuk menggambar Gizmo wire cube pada Exit marker.
-/// Warna biru transparan agar mudah terlihat di Scene View.
-/// Dipasang pada Exit_To_Zona2 oleh Level1TPSBuilder.
-/// </summary>
+// Menggambar Gizmo kotak batas area keluar zona pada Scene View Editor.
 public class ExitGizmoDrawer : MonoBehaviour
 {
     [HideInInspector]
@@ -20,7 +16,6 @@ public class ExitGizmoDrawer : MonoBehaviour
         Gizmos.matrix = transform.localToWorldMatrix;
         Gizmos.DrawWireCube(col.center, col.size);
 
-        // Juga gambar filled transparan
         Color filled = gizmoColor;
         filled.a = 0.1f;
         Gizmos.color = filled;

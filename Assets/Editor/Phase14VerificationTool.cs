@@ -123,28 +123,6 @@ public static class Phase14VerificationTool
                 wiredFields += shopManager.playerInventory != null ? 1 : 0;
             }
 
-            if (shopManager.mesinKomposVisual == null)
-            {
-                GameObject found = FindSceneGameObject("MesinKomposVisual");
-                if (found != null)
-                {
-                    shopManager.mesinKomposVisual = found;
-                    changed = true;
-                    wiredFields++;
-                }
-            }
-
-            if (shopManager.mesinPressVisual == null)
-            {
-                GameObject found = FindSceneGameObject("MesinPressVisual");
-                if (found != null)
-                {
-                    shopManager.mesinPressVisual = found;
-                    changed = true;
-                    wiredFields++;
-                }
-            }
-
             EditorUtility.SetDirty(shopManager);
         }
 
@@ -176,9 +154,7 @@ public static class Phase14VerificationTool
 
         bool shopOk = shopManager != null &&
                       shopManager.playerController != null &&
-                      shopManager.playerInventory != null &&
-                      shopManager.mesinKomposVisual != null &&
-                      shopManager.mesinPressVisual != null;
+                      shopManager.playerInventory != null;
         string shopStatus = shopManager == null
             ? "⚠️ MISSING"
             : (shopOk ? "✅ OK" : "⚠️ MISSING REF");

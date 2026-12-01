@@ -3,10 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>
-/// Utilitas styling UI bersama untuk MainMenu dan PauseMenu (Modul 19C).
-/// Memakai font Alegreya-Bold SDF dan palet gelap-zamrud + aksen emas agar selaras dengan SP_Bubble.
-/// </summary>
+// Menyediakan palet warna, bingkai crisp border, font SDF, dan pembuat komponen UI bersama.
 public static class VillageMenuStyle
 {
     public const string FontResourcePath = "Dialogue/Alegreya-Bold SDF";
@@ -35,6 +32,7 @@ public static class VillageMenuStyle
     public static readonly Color DangerBtnHover = HexColor("#7A3232", 1f);
     public static readonly Color DangerBtnPress = HexColor("#431919", 1f);
 
+    // Varian warna tombol yang dipakai pada kartu menu dan panel toko.
     public enum ButtonVariant
     {
         Primary,
@@ -42,6 +40,7 @@ public static class VillageMenuStyle
         Danger
     }
 
+    // Memastikan scene memiliki EventSystem aktif agar tombol UI dapat diklik.
     public static void EnsureEventSystem()
     {
         if (Object.FindFirstObjectByType<EventSystem>() == null)
@@ -50,12 +49,14 @@ public static class VillageMenuStyle
         }
     }
 
+    // Memuat aset font Alegreya-Bold SDF dari folder Resources dengan fallback ke default TMP.
     public static TMP_FontAsset LoadMenuFont()
     {
         TMP_FontAsset font = Resources.Load<TMP_FontAsset>(FontResourcePath);
         return font != null ? font : TMP_Settings.defaultFontAsset;
     }
 
+    // Membuat kanvas overlay layar penuh beresolusi referensi 1920x1080 untuk panel menu.
     public static Canvas CreateOverlayCanvas(Transform owner, string name, int order)
     {
         EnsureEventSystem();
@@ -71,6 +72,7 @@ public static class VillageMenuStyle
         return canvas;
     }
 
+    // Membuat panel latar gelap berlayar penuh yang memblokir klik di belakang dialog/menu.
     public static GameObject CreateFullScreenOverlay(Transform parent, string name, Color color)
     {
         GameObject panel = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -88,6 +90,7 @@ public static class VillageMenuStyle
         return panel;
     }
 
+    // Memasang bingkai garis tajam dari empat strip Image agar bebas artefak sudut komponen Outline.
     public static void ApplyCrispBorder(RectTransform target, Color borderColor, float thickness = 3f,
         float inset = 0f, string containerName = "CrispBorder")
     {
@@ -109,7 +112,7 @@ public static class VillageMenuStyle
             new Vector2(0f, -safeThickness), Vector2.zero);
         Strip("Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
             Vector2.zero, new Vector2(0f, safeThickness));
-        // Stop at the horizontal strips: translucent corners get exactly one coat.
+        // Strip kiri dan kanan berhenti di tepi atas/bawah agar sudut semi-transparan tidak bertumpuk.
         Strip("Left", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
             new Vector2(0f, safeThickness), new Vector2(safeThickness, -safeThickness));
         Strip("Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
@@ -148,9 +151,9 @@ public static class VillageMenuStyle
         return child;
     }
 
+    // Menghapus komponen Outline dan Shadow bawaan Unity UI sebelum memasang CrispBorder.
     private static void RemoveLegacyOutlines(RectTransform target)
     {
-        // UnityEngine.UI.Outline inherits from UnityEngine.UI.Shadow, so querying Shadow removes both.
         Shadow[] effects = target.GetComponents<Shadow>();
         if (effects.Length == 0) return;
         for (int i = 0; i < effects.Length; i++)
@@ -160,14 +163,14 @@ public static class VillageMenuStyle
             if (Application.isPlaying)
             {
                 if (!effect.enabled) continue;
-                effect.enabled = false; // Destroy is deferred until the end of the frame.
+                effect.enabled = false;
                 Object.Destroy(effect);
             }
             else Object.DestroyImmediate(effect);
         }
     }
 
-    // A toast or FIFO slot changes colour without rebuilding its four strips or their layout.
+    // Mengubah warna keempat strip CrispBorder pada toast dan slot antrean tanpa membangun ulang hierarki.
     internal static void TintCrispBorder(RectTransform target, Color color)
     {
         Transform border = target.Find("CrispBorder");
@@ -176,6 +179,7 @@ public static class VillageMenuStyle
             if (border.GetChild(i).TryGetComponent<Image>(out var image)) image.color = color;
     }
 
+    // Memasang bingkai emas tunggal atau ganda di sekeliling panel kartu UI desa.
     public static void ApplyVillageFrame(RectTransform target, bool doubleLine = true)
     {
         if (target == null) return;
@@ -187,6 +191,7 @@ public static class VillageMenuStyle
             inner.gameObject.SetActive(false);
     }
 
+    // Membuat kartu panel berbingkai emas ganda untuk jendela Menu, Toko, Tutorial, Pause, atau Victory.
     public static GameObject CreateFramedCard(Transform parent, string name, Vector2 sizeDelta, bool useEmeraldTint = false)
     {
         GameObject outer = new GameObject(name + "_OuterFrame", typeof(RectTransform), typeof(Image));
@@ -220,6 +225,7 @@ public static class VillageMenuStyle
         return outer;
     }
 
+    // Membuat garis pemisah horizontal berwarna emas pada panel kartu UI.
     public static void CreateGoldDivider(Transform parent, string name, Vector2 anchor, Vector2 anchoredPosition, float width)
     {
         GameObject div = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -237,6 +243,7 @@ public static class VillageMenuStyle
         img.raycastTarget = false;
     }
 
+    // Membuat lencana teks kecil berbingkai tipis untuk badge saldo, harga, atau subjudul.
     public static GameObject CreateBadge(Transform parent, string name, string text, Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
     {
         GameObject badge = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -263,6 +270,7 @@ public static class VillageMenuStyle
         return badge;
     }
 
+    // Membuat objek TextMeshProUGUI dengan font menu dan auto-sizing yang rapi.
     public static TextMeshProUGUI CreateTMPText(
         Transform parent,
         string name,
@@ -302,7 +310,6 @@ public static class VillageMenuStyle
         tmp.alignment = alignment;
         tmp.color = color;
         tmp.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-        // Fixed labels already shrink to fit. Truncate avoids requiring an ellipsis glyph in the player atlas.
         tmp.overflowMode = wrap ? TextOverflowModes.Overflow : TextOverflowModes.Truncate;
         tmp.outlineWidth = 0.08f;
         tmp.outlineColor = TextOutlineColor;
@@ -311,6 +318,7 @@ public static class VillageMenuStyle
         return tmp;
     }
 
+    // Membuat tombol bergaya desa beserta efek hover, tekan, bingkai emas, dan label teks.
     public static Button CreateStyledButton(
         Transform parent,
         string name,

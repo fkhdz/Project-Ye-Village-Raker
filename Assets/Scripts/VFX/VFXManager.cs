@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Pusat efek visual / "juice" (sesuai dokumen 10).
-/// Dipasang pada GameObject kosong bernama "VFXManager".
-/// Pola singleton agar script lain cukup memanggil VFXManager.instance.PlayCorrectVFX(...).
-/// </summary>
+// Mengatur pemutaran efek partikel untuk pemilahan, pembelian upgrade, dan renovasi Balai Desa.
 public class VFXManager : MonoBehaviour
 {
     public static VFXManager instance;
@@ -19,18 +15,19 @@ public class VFXManager : MonoBehaviour
     [Tooltip("Kilauan bintang saat membeli upgrade.")]
     public GameObject vfxUpgrade;
 
-    [Tooltip("Efek besar saat Balai Desa direnovasi (victory).")]
+    [Tooltip("Efek besar saat Balai Desa direnovasi.")]
     public GameObject vfxRenovation;
 
+    // Mereset referensi singleton statis saat memulai sesi Play baru.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
         instance = null;
     }
 
+    // Menjaga hanya satu instance VFXManager yang aktif pada scene.
     private void Awake()
     {
-        // Pola singleton dasar: hanya satu VFXManager yang aktif.
         if (instance != null && instance != this)
         {
             Destroy(gameObject);
@@ -40,10 +37,7 @@ public class VFXManager : MonoBehaviour
         instance = this;
     }
 
-    /// <summary>
-    /// Memunculkan prefab VFX di posisi tertentu, memutarnya,
-    /// lalu menghancurkannya setelah durasi selesai agar tidak menumpuk.
-    /// </summary>
+    // Memunculkan prefab VFX di posisi target dan menghancurkannya setelah durasi selesai.
     public void PlayVFX(GameObject vfxPrefab, Vector3 spawnPosition)
     {
         if (vfxPrefab == null)
@@ -61,26 +55,29 @@ public class VFXManager : MonoBehaviour
         }
         else
         {
-            // Fallback jika prefab tidak memiliki ParticleSystem.
             Destroy(vfxInstance, 2f);
         }
     }
 
+    // Memainkan efek konfeti hijau untuk pemilahan benar.
     public void PlayCorrectVFX(Vector3 position)
     {
         PlayVFX(vfxCorrect, position);
     }
 
+    // Memainkan efek asap peringatan untuk pemilahan salah.
     public void PlayWrongVFX(Vector3 position)
     {
         PlayVFX(vfxWrong, position);
     }
 
+    // Memainkan efek kilauan bintang saat pembelian upgrade berhasil.
     public void PlayUpgradeVFX(Vector3 position)
     {
         PlayVFX(vfxUpgrade, position);
     }
 
+    // Memainkan efek selebrasi saat renovasi Balai Desa selesai.
     public void PlayRenovationVFX(Vector3 position)
     {
         PlayVFX(vfxRenovation, position);

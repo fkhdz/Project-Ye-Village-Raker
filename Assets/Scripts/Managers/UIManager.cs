@@ -4,13 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// HUD pemain: menampilkan poin dan kapasitas tas (sesuai dokumen 07).
-/// Dipasang pada Canvas utama atau GameObject kosong dengan Canvas runtime.
-/// Menggantikan ScoreHUD pratinjau Fase 6.
-/// Modul 13: Upgrade HUD, Interaction Prompt, dan Toast Feedback.
-/// Fase 20B: migrasi seluruh teks runtime ke TextMeshPro (Alegreya-Bold SDF).
-/// </summary>
+// Mengatur HUD poin, antrean tas FIFO, petunjuk interaksi, dan notifikasi toast selama gameplay.
 public class UIManager : MonoBehaviour
 {
     public static UIManager instance;
@@ -23,14 +17,13 @@ public class UIManager : MonoBehaviour
     public TrashInventory playerInventory;
 
     [Header("Pengaturan Target Poin & Goal (Per Zona)")]
-    [Tooltip("Target poin yang ingin dicapai pada zona ini (default 1500 untuk map akhir, 250 untuk Level 1).")]
+    [Tooltip("Target poin yang ingin dicapai pada zona ini (250 untuk Level 1, 750 untuk Level 2, 1500 untuk Level 3).")]
     public int targetPoin = 1500;
     [Tooltip("Tampilkan format 'Poin: X / Target' jika true, atau hanya 'Poin: X' jika false.")]
     public bool showTotalGoal = true;
     [Tooltip("Pesan hint saat target poin tercapai. Kosongkan untuk pesan default sesuai target.")]
     public string targetReachedHint = "";
 
-    // --- Fitur 1: HUD Panel Kiri-Atas ---
     private GameObject hudPanel;
     private TextMeshProUGUI hudScoreText;
     private Image progressBarFill;
@@ -41,7 +34,6 @@ public class UIManager : MonoBehaviour
     private TextMeshProUGUI b3WarningText;
     private PlayerController playerController;
 
-    // --- Modul 18A: HUD Antrean Tas (BUG-05) ---
     private GameObject queueRow;
     private RectTransform queueRowRect;
     private TextMeshProUGUI queueTitleText;
@@ -56,46 +48,40 @@ public class UIManager : MonoBehaviour
     private int builtQueueCapacity = -1;
     private bool inventoryEventBound;
 
-    // Tinggi panel HUD dikalibrasi untuk metrik Alegreya-Bold SDF pada 1080p dan 720p.
     private const float HudPanelHeight = 300f;
     private const float QueueSlotSize = 40f;
     private const float QueueReadySlotSize = 44f;
     private const float QueueSlotSpacing = 5f;
     private bool queueDirty = true;
 
-    // --- Fitur 2: Interaction Prompt ---
     private GameObject promptPanel;
     private TextMeshProUGUI promptText;
     private Dictionary<string, string> activePrompts = new Dictionary<string, string>();
     private string lastPromptKey = "";
 
-    // --- Fitur 3: Toast Feedback ---
     private GameObject toastPanel;
     private TextMeshProUGUI toastText;
     private CanvasGroup toastCanvasGroup;
     private RectTransform toastBorderTarget;
     private Coroutine toastCoroutine;
 
-    // --- Canvas runtime ---
     private Canvas runtimeCanvas;
-
-    // --- Referensi ShopManager ---
     private ShopManager shopManagerRef;
 
-    /// <summary>True saat toast feedback sedang terbaca penuh.</summary>
     public bool IsToastVisible =>
         toastPanel != null && toastPanel.activeInHierarchy &&
         toastCanvasGroup != null && toastCanvasGroup.alpha > 0.95f;
 
-    /// <summary>Teks toast terakhir, dipakai verifikasi otomatis.</summary>
     public string ToastMessage => toastText != null ? toastText.text : "";
 
+    // Mereset referensi singleton statis saat memulai sesi Play baru.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
         instance = null;
     }
 
+    // Menjaga hanya satu instance UIManager yang aktif di scene.
     private void Awake()
     {
         if (instance == null)
@@ -107,6 +93,7 @@ public class UIManager : MonoBehaviour
         }
     }
 
+    // Menghubungkan referensi pemain, menyelaraskan target gerbang aktif, dan membangun elemen HUD runtime.
     private void Start()
     {
         if (playerInventory == null)
@@ -147,7 +134,6 @@ public class UIManager : MonoBehaviour
         BuildPromptPanel();
         BuildToastPanel();
 
-        // Modul 18A (BUG-05): HUD antrean hanya diperbarui saat isi tas berubah.
         if (playerInventory != null && !inventoryEventBound)
         {
             playerInventory.OnInventoryChanged += HandleInventoryChanged;
@@ -157,6 +143,7 @@ public class UIManager : MonoBehaviour
         queueDirty = true;
     }
 
+    // Mengatur visibilitas kanvas HUD dan memperbarui tampilan poin serta prompt interaksi setiap frame.
     private void Update()
     {
         GameManager gameManager = GameManager.instance;
@@ -164,23 +151,18 @@ public class UIManager : MonoBehaviour
         bool victoryPanelVisible = gameManager != null && gameManager.IsVictoryPanelVisible;
         bool shopOpen = shopManagerRef != null && shopManagerRef.IsShopOpen;
 
-        // Kanvas hanya boleh dimatikan saat toko atau kartu Victory menutup layar.
-        // Pause/Dialog/Tutorial tetap membutuhkan kanvas yang sama untuk panelnya.
+        // Kanvas dimatikan hanya saat toko atau panel Victory penuh menutupi layar.
         if (runtimeCanvas != null) runtimeCanvas.enabled = !shopOpen && !victoryPanelVisible;
 
         if (hudPanel != null)
             hudPanel.SetActive(!victory && !PauseMenu.isPaused && !StoryProgress.IsGameplayInputBlocked);
 
-        // Selama jeda sinematik 1.8 detik toast harus tetap terlihat.
         if (shopOpen || victoryPanelVisible || PauseMenu.isPaused) return;
         UpdateHUD();
         UpdatePromptVisibility();
     }
 
-    // ================================================================
-    //  FITUR 1: HUD PANEL KIRI-ATAS
-    // ================================================================
-
+    // Memperbarui teks skor, progress bar target zona, kapasitas tas, dan status peringatan B3.
     private void UpdateHUD()
     {
         if (ScoreManager.instance != null)
@@ -218,12 +200,11 @@ public class UIManager : MonoBehaviour
             if (hudCapacityText != null)
                 hudCapacityText.text = "Tas: " + playerInventory.carriedTrash.Count + " / " + playerInventory.maxCapacity;
 
-            // Kapasitas berubah (beli Kantong/Gerobak) tanpa event -> picu rebuild.
             if (playerInventory.maxCapacity != builtQueueCapacity)
                 queueDirty = true;
         }
 
-        // Modul 18A (BUG-05): 0 alokasi per frame, hanya saat ada perubahan.
+        // Antrean tas hanya dibangun ulang saat ada perubahan isi atau kapasitas tas.
         if (queueDirty)
         {
             queueDirty = false;
@@ -237,10 +218,7 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    // ================================================================
-    //  FITUR 2: INTERACTION PROMPT
-    // ================================================================
-
+    // Mendaftarkan dan menampilkan teks petunjuk interaksi tombol dari sumber tertentu.
     public void SetInteractionPrompt(string sourceId, string message)
     {
         activePrompts[sourceId] = message;
@@ -248,6 +226,7 @@ public class UIManager : MonoBehaviour
         RefreshPrompt();
     }
 
+    // Menghapus petunjuk interaksi milik sumber tertentu dan menyegarkan tampilan prompt.
     public void ClearInteractionPrompt(string sourceId)
     {
         activePrompts.Remove(sourceId);
@@ -256,6 +235,7 @@ public class UIManager : MonoBehaviour
         RefreshPrompt();
     }
 
+    // Memilih pesan petunjuk interaksi paling baru untuk ditampilkan pada panel bawah.
     private void RefreshPrompt()
     {
         if (promptPanel == null || promptText == null) return;
@@ -278,6 +258,7 @@ public class UIManager : MonoBehaviour
         promptPanel.SetActive(true);
     }
 
+    // Menyembunyikan panel prompt interaksi sementara saat jeda, toko, atau Victory aktif.
     private void UpdatePromptVisibility()
     {
         if (promptPanel == null) return;
@@ -292,10 +273,7 @@ public class UIManager : MonoBehaviour
             promptPanel.SetActive(true);
     }
 
-    // ================================================================
-    //  FITUR 3: TOAST FEEDBACK
-    // ================================================================
-
+    // Menampilkan banner toast feedback di bagian bawah layar dengan warna bingkai aksen.
     public void ShowFeedback(string message, Color color, float duration = 1.8f)
     {
         if (toastText == null || toastCanvasGroup == null) return;
@@ -307,7 +285,6 @@ public class UIManager : MonoBehaviour
         toastText.text = message;
         toastText.color = Color.Lerp(accentColor, ToastTextWarmCream, 0.65f);
 
-        // Modul 14: panel toast minimum 520x54, melebar otomatis untuk pesan panjang.
         RectTransform toastRect = toastPanel.GetComponent<RectTransform>();
         if (toastRect != null)
         {
@@ -328,12 +305,12 @@ public class UIManager : MonoBehaviour
         toastCoroutine = StartCoroutine(FadeOutToast(duration));
     }
 
+    // Menahan lalu memudarkan panel toast menggunakan waktu unscaled agar tetap berjalan saat jeda.
     private IEnumerator FadeOutToast(float duration)
     {
         float holdTime = duration * 0.6f;
         float fadeTime = duration * 0.4f;
 
-        // Gunakan waktu realtime agar toast tetap memudar saat game di-pause / victory.
         yield return new WaitForSecondsRealtime(holdTime);
 
         float elapsed = 0f;
@@ -349,14 +326,9 @@ public class UIManager : MonoBehaviour
         toastCoroutine = null;
     }
 
-    // ================================================================
-    //  BUILD UI RUNTIME
-    // ================================================================
-
+    // Menyiapkan atau mengadopsi Canvas utama HUD agar tidak terjadi kanvas ganda di scene.
     private void BuildRuntimeCanvas()
     {
-        // Adopsi kanvas scene yang menampung komponen ini. Ini mencegah kanvas HUD ganda
-        // ketika scene lama masih memakai nama Canvas_HUD/PF_Canvas_HUD.
         Canvas ownCanvas = GetComponent<Canvas>();
         if (ownCanvas != null && ownCanvas.isRootCanvas)
         {
@@ -390,6 +362,7 @@ public class UIManager : MonoBehaviour
         runtimeCanvas = canvas;
     }
 
+    // Mengatur resolusi referensi 1920x1080 agar skala UI konsisten di berbagai aspek layar.
     private static void ConfigureCanvasScaler(CanvasScaler scaler)
     {
         if (scaler == null) return;
@@ -400,11 +373,11 @@ public class UIManager : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
     }
 
+    // Membangun panel kartu status pemain di sudut kiri atas beserta baris antrean tas.
     private void BuildHUDPanel()
     {
         if (runtimeCanvas == null) return;
 
-        // Pakai ulang panel scene (HUD_Panel/HUDPanel) agar tidak ada dua kartu HUD.
         Transform existingHud = runtimeCanvas.transform.Find("HUD_Panel");
         if (existingHud == null)
             existingHud = runtimeCanvas.transform.Find("HUDPanel");
@@ -417,7 +390,7 @@ public class UIManager : MonoBehaviour
             for (int i = hudPanel.transform.childCount - 1; i >= 0; i--)
             {
                 Transform child = hudPanel.transform.GetChild(i);
-                child.SetParent(null, false); // Don't reuse a border already queued for destruction.
+                child.SetParent(null, false);
                 Destroy(child.gameObject);
             }
             if (hudPanel.GetComponent<Image>() == null) hudPanel.AddComponent<Image>();
@@ -440,7 +413,6 @@ public class UIManager : MonoBehaviour
 
         VillageMenuStyle.ApplyCrispBorder(hudRect, VillageMenuStyle.GoldAccent, 3f);
 
-        // Poin text
         string initialScore = showTotalGoal ? ("Poin: 0 / " + targetPoin) : "Poin: 0";
         hudScoreText = CreateUIText(hudPanel.transform, "HUD_Score", initialScore,
             new Vector2(0f, 1f), new Vector2(14f, -10f), new Vector2(352f, 32f), 22,
@@ -448,7 +420,6 @@ public class UIManager : MonoBehaviour
         hudScoreText.fontStyle = FontStyles.Bold;
         hudScoreText.color = HexColor("#FFD54F");
 
-        // Progress bar background
         GameObject progressBg = new GameObject("ProgressBG", typeof(RectTransform), typeof(Image));
         progressBg.transform.SetParent(hudPanel.transform, false);
         RectTransform pbgRect = progressBg.GetComponent<RectTransform>();
@@ -459,7 +430,6 @@ public class UIManager : MonoBehaviour
         pbgRect.sizeDelta = new Vector2(350f, 12f);
         progressBg.GetComponent<Image>().color = HexColor("#1E293B");
 
-        // Progress bar fill
         GameObject progressFill = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
         progressFill.transform.SetParent(progressBg.transform, false);
         RectTransform pfRect = progressFill.GetComponent<RectTransform>();
@@ -470,7 +440,6 @@ public class UIManager : MonoBehaviour
         progressBarFill = progressFill.GetComponent<Image>();
         progressBarFill.color = HexColor("#4CAF50");
 
-        // Progress hint
         progressHintText = CreateUIText(hudPanel.transform, "HUD_ProgressHint", "\u2605 Siap Renovasi Balai Desa!",
             new Vector2(0f, 1f), new Vector2(20f, -76f), new Vector2(350f, 44f), 15,
             TextAlignmentOptions.TopLeft, true);
@@ -479,14 +448,12 @@ public class UIManager : MonoBehaviour
         progressHintText.fontSizeMin = 10f;
         progressHintText.gameObject.SetActive(false);
 
-        // Kapasitas tas
         hudCapacityText = CreateUIText(hudPanel.transform, "HUD_Capacity", "Tas: 0 / 1",
             new Vector2(0f, 1f), new Vector2(20f, -126f), new Vector2(350f, 30f), 22,
             TextAlignmentOptions.Left, false);
         hudCapacityText.color = Color.white;
         hudCapacityText.fontStyle = FontStyles.Bold;
 
-        // Sampah teratas (siap buang) - Modul 18A: kini menampilkan nama + kategori
         hudTopTrashText = CreateUIText(hudPanel.transform, "HUD_TopTrash", "Siap Buang: -",
             new Vector2(0f, 1f), new Vector2(20f, -162f), new Vector2(350f, 40f), 16,
             TextAlignmentOptions.TopLeft, true);
@@ -494,7 +461,6 @@ public class UIManager : MonoBehaviour
         hudTopTrashText.fontStyle = FontStyles.Bold;
         hudTopTrashText.fontSizeMin = 11f;
 
-        // Modul 18A (BUG-05): judul baris antrean tas
         queueTitleText = CreateUIText(hudPanel.transform, "HUD_QueueTitle", "Antrean Tas (Urutan Buang):",
             new Vector2(0f, 1f), new Vector2(20f, -206f), new Vector2(350f, 20f), 14,
             TextAlignmentOptions.Left, false);
@@ -504,7 +470,6 @@ public class UIManager : MonoBehaviour
         BuildQueueRow();
         BuildQueueReadyMarker();
 
-        // B3 Warning panel
         b3WarningPanel = new GameObject("B3Warning", typeof(RectTransform), typeof(Image));
         b3WarningPanel.transform.SetParent(hudPanel.transform, false);
         RectTransform warnRect = b3WarningPanel.GetComponent<RectTransform>();
@@ -526,6 +491,7 @@ public class UIManager : MonoBehaviour
         b3WarningPanel.SetActive(false);
     }
 
+    // Membuat wadah deretan slot visual antrean tas FIFO.
     private void BuildQueueRow()
     {
         if (hudPanel == null) return;
@@ -552,6 +518,7 @@ public class UIManager : MonoBehaviour
         BuildQueueSlots(1);
     }
 
+    // Membuat penanda segitiga di bawah slot antrean pertama (siap buang).
     private void BuildQueueReadyMarker()
     {
         if (hudPanel == null) return;
@@ -564,10 +531,7 @@ public class UIManager : MonoBehaviour
         queueReadyMarker.gameObject.SetActive(false);
     }
 
-    /// <summary>
-    /// Modul 18A: bangun ulang deretan slot sesuai kapasitas (1/3/7).
-    /// Hanya dipanggil saat kapasitas berubah, bukan setiap frame.
-    /// </summary>
+    // Membangun ulang jumlah kotak slot antrean sesuai kapasitas tas pemain (1/3/7).
     private void BuildQueueSlots(int capacity)
     {
         if (queueRowRect == null) return;
@@ -575,7 +539,6 @@ public class UIManager : MonoBehaviour
         for (int i = queueRowRect.childCount - 1; i >= 0; i--)
         {
             Transform child = queueRowRect.GetChild(i);
-            // Lepas langsung agar tidak terhitung sebagai slot selama frame ini.
             child.SetParent(null, false);
             Destroy(child.gameObject);
         }
@@ -623,10 +586,7 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Modul 18A: segarkan isi slot antrean (dipicu event / perubahan kapasitas).
-    /// Tidak dipanggil dari Update() setiap frame agar 0 alokasi.
-    /// </summary>
+    // Menyinkronkan warna, huruf kategori, dan ukuran tiap slot antrean tas tanpa alokasi per frame.
     private void RefreshQueueRow()
     {
         if (queueRowRect == null || playerInventory == null) return;
@@ -698,6 +658,7 @@ public class UIManager : MonoBehaviour
         queueDirty = true;
     }
 
+    // Melepas langganan event perubahan tas saat UIManager dihancurkan.
     private void OnDestroy()
     {
         if (playerInventory != null && inventoryEventBound)
@@ -707,6 +668,7 @@ public class UIManager : MonoBehaviour
         }
     }
 
+    // Membangun panel petunjuk interaksi [E] di bagian bawah tengah layar.
     private void BuildPromptPanel()
     {
         if (runtimeCanvas == null) return;
@@ -736,6 +698,7 @@ public class UIManager : MonoBehaviour
         promptPanel.SetActive(false);
     }
 
+    // Membangun panel toast notifikasi di bagian paling bawah layar.
     private void BuildToastPanel()
     {
         if (runtimeCanvas == null) return;
@@ -784,10 +747,7 @@ public class UIManager : MonoBehaviour
         toastPanel.SetActive(false);
     }
 
-    // ================================================================
-    //  HELPERS
-    // ================================================================
-
+    // Membuat komponen TextMeshProUGUI dengan font standar desa serta outline kontras.
     private static TextMeshProUGUI CreateUIText(Transform parent, string name, string content,
         Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta, float fontSize,
         TextAlignmentOptions alignment, bool wrap)
@@ -821,6 +781,7 @@ public class UIManager : MonoBehaviour
         return text;
     }
 
+    // Mengembalikan warna aksen HUD berdasarkan kategori sampah.
     public static Color GetTrashColor(string tag)
     {
         switch (tag)
@@ -835,8 +796,7 @@ public class UIManager : MonoBehaviour
     private static Color HexColor(string hex)
     {
         Color c;
-        if (ColorUtility.TryParseHtmlString(hex, out c))
-            return c;
-        return Color.white;
+        ColorUtility.TryParseHtmlString(hex, out c);
+        return c;
     }
 }

@@ -1,11 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Modul 17: Efek visual debuff sampah B3 (toxic mist + cincin peringatan).
-/// Dipasang pada GameObject "Kades" (Player).
-/// Aktif hanya saat TrashInventory.IsB3SlowActive bernilai true
-/// (membawa minimal 1 sampah B3 dan belum memiliki Sarung Tangan Tebal).
-/// </summary>
+// Mengatur efek visual debuff sampah B3 berupa kabut toksik dan cincin peringatan di bawah Kades.
 public class B3DebuffVisualEffect : MonoBehaviour
 {
     [Header("Referensi")]
@@ -27,6 +22,7 @@ public class B3DebuffVisualEffect : MonoBehaviour
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
 
+    // Menyiapkan referensi visual serta memastikan asap toksik padam saat karakter diam di awal.
     private void Awake()
     {
         if (inventory == null)
@@ -60,7 +56,6 @@ public class B3DebuffVisualEffect : MonoBehaviour
         ringBlock = new MaterialPropertyBlock();
         ApplyRingColor();
 
-        // Modul 18A (BUG-08): asap toksik tidak boleh menyala saat idle.
         if (toxicMist != null)
         {
             ParticleSystem.MainModule main = toxicMist.main;
@@ -73,11 +68,13 @@ public class B3DebuffVisualEffect : MonoBehaviour
         }
     }
 
+    // Menyelaraskan status visual debuff B3 saat komponen pertama kali aktif.
     private void Start()
     {
         ApplyState(inventory != null && inventory.IsB3SlowActive);
     }
 
+    // Memantau status debuff B3 dan menganimasikan denyut cincin peringatan.
     private void Update()
     {
         bool active = inventory != null && inventory.IsB3SlowActive;
@@ -95,6 +92,7 @@ public class B3DebuffVisualEffect : MonoBehaviour
         }
     }
 
+    // Mengaktifkan atau mematikan partikel kabut toksik serta cincin peringatan B3.
     private void ApplyState(bool active)
     {
         wasActive = active;
@@ -114,7 +112,6 @@ public class B3DebuffVisualEffect : MonoBehaviour
             }
             else
             {
-                // Hentikan emisi baru, biarkan partikel lama memudar halus.
                 emission.enabled = false;
                 toxicMist.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
@@ -126,6 +123,7 @@ public class B3DebuffVisualEffect : MonoBehaviour
         }
     }
 
+    // Menerapkan warna cincin peringatan menggunakan MaterialPropertyBlock agar material asli aman.
     private void ApplyRingColor()
     {
         if (ringColorApplied || warningRingRenderer == null)

@@ -685,18 +685,7 @@ public static class Level1SceneRefactorer
                 SerializedProperty pInv = soShop.FindProperty("playerInventory");
                 if (pInv != null) pInv.objectReferenceValue = player.GetComponent<TrashInventory>();
 
-                GameObject mesinK = GameObject.Find("Machine_Compost");
-                GameObject mesinP = GameObject.Find("Machine_Press");
-                SerializedProperty pMK = soShop.FindProperty("mesinKomposVisual");
-                if (pMK != null && mesinK != null) pMK.objectReferenceValue = mesinK;
-                SerializedProperty pMP = soShop.FindProperty("mesinPressVisual");
-                if (pMP != null && mesinP != null) pMP.objectReferenceValue = mesinP;
-
-                // Nonaktifkan penjualan mesin & renovasi di Level 1
-                SerializedProperty pSellK = soShop.FindProperty("sellMesinKompos");
-                if (pSellK != null) pSellK.boolValue = false;
-                SerializedProperty pSellP = soShop.FindProperty("sellMesinPress");
-                if (pSellP != null) pSellP.boolValue = false;
+                // Nonaktifkan penjualan renovasi di Level 1
                 SerializedProperty pSellR = soShop.FindProperty("sellRenovasi");
                 if (pSellR != null) pSellR.boolValue = false;
 

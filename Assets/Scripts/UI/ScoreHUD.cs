@@ -1,11 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// HUD poin sementara (pratinjau Fase 7).
-/// Membuat Canvas + teks poin otomatis saat Play, tanpa setup scene manual.
-/// Nanti akan digantikan/diperluas oleh UIManager pada Fase 7.
-/// </summary>
+// Menampilkan HUD poin sederhana sebagai cadangan otomatis bila scene tidak memiliki UIManager.
 public class ScoreHUD : MonoBehaviour
 {
     private const string CanvasName = "HUD_Canvas";
@@ -18,6 +14,7 @@ public class ScoreHUD : MonoBehaviour
         BuildHud();
     }
 
+    // Membuat kanvas dan teks skor otomatis saat scene tidak menyediakan UIManager.
     private void BuildHud()
     {
         GameObject canvasObj = GameObject.Find(CanvasName);
@@ -84,6 +81,7 @@ public class ScoreHUD : MonoBehaviour
         }
     }
 
+    // Memperbarui teks poin hanya ketika nilai poin di ScoreManager berubah.
     private void Update()
     {
         if (scoreText == null)

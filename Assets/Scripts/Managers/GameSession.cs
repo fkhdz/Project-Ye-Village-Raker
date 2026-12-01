@@ -1,32 +1,26 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Menyimpan data sesi permainan (poin, kapasitas tas, kecepatan, upgrade)
-/// agar tetap konsisten saat berpindah scene (mis. MainMenu -> Zona 1 -> Zona 2/SampleScene).
-/// Otomatis mereset data saat kembali ke MainMenu, dan menerapkan data saat memuat scene gameplay.
-/// </summary>
+// Menyimpan data sesi (poin, kapasitas tas, upgrade, dan progres sungai) agar persisten antar zona.
 public static class GameSession
 {
     public static bool HasActiveSession { get; private set; } = false;
 
-    // Data sesi
     public static int CurrentPoin { get; set; } = 0;
     public static int MaxCapacity { get; set; } = 1;
     public static float MoveSpeed { get; set; } = 5f;
     public static bool HasThickGloves { get; set; } = false;
-    public static bool HasCompostMachine { get; set; } = false;
-    public static bool HasPressMachine { get; set; } = false;
     public static bool HasGerobak { get; set; } = false;
     public static int Zona2DisposedCount { get; set; } = 0;
 
+    // Mereset data sesi saat Play Mode dimulai ulang tanpa Domain Reload.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
     {
-        // Disable Domain Reload: sesi, poin, dan upgrade tidak boleh tertinggal dari Play sebelumnya.
         ResetSession();
     }
 
+    // Mendaftarkan callback pemuatan scene untuk menerapkan atau mereset sesi otomatis.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Initialize()
     {
@@ -34,34 +28,29 @@ public static class GameSession
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
+    // Mereset sesi ketika kembali ke MainMenu dan menerapkan state sesi pada scene gameplay.
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode != LoadSceneMode.Single) return;
 
-        // Jika kembali ke MainMenu, reset sesi agar permainan berikutnya mulai dari awal
         if (scene.name.Equals("MainMenu", System.StringComparison.OrdinalIgnoreCase))
         {
             ResetSession();
             return;
         }
 
-        // Terapkan data sesi yang tersimpan ke scene yang baru dimuat
         if (HasActiveSession)
         {
             ApplyToCurrentScene();
         }
     }
 
-    /// <summary>
-    /// Menyimpan state pemain dan manager dari scene saat ini ke sesi.
-    /// </summary>
+    // Menyimpan status poin, upgrade pemain, dan progres sungai dari scene aktif ke sesi statis.
     public static void SaveFromCurrentScene()
     {
         if (ScoreManager.instance != null)
         {
             CurrentPoin = ScoreManager.instance.currentPoin;
-            HasCompostMachine = ScoreManager.instance.hasCompostMachine;
-            HasPressMachine = ScoreManager.instance.hasPressMachine;
         }
 
         if (Zona2WaterPurificationController.Instance != null)
@@ -90,26 +79,19 @@ public static class GameSession
         HasActiveSession = true;
         Debug.Log("[GameSession] Sesi disimpan. Poin: " + CurrentPoin +
                   " | Tas: " + MaxCapacity + " | Speed: " + MoveSpeed +
-                  " | SarungTangan: " + HasThickGloves +
-                  " | Kompos: " + HasCompostMachine + " | Press: " + HasPressMachine);
+                  " | SarungTangan: " + HasThickGloves);
     }
 
-    /// <summary>
-    /// Menerapkan state sesi ke pemain dan manager di scene saat ini.
-    /// </summary>
+    // Menerapkan data sesi tersimpan ke ScoreManager, Player, dan visual upgrade ShopManager di scene aktif.
     public static void ApplyToCurrentScene()
     {
         if (!HasActiveSession) return;
 
-        // 1. Terapkan ke ScoreManager
         if (ScoreManager.instance != null)
         {
             ScoreManager.instance.currentPoin = CurrentPoin;
-            ScoreManager.instance.hasCompostMachine = HasCompostMachine;
-            ScoreManager.instance.hasPressMachine = HasPressMachine;
         }
 
-        // 2. Terapkan ke Player
         GameObject player = GameObject.FindWithTag("Player");
         if (player != null)
         {
@@ -127,16 +109,9 @@ public static class GameSession
             }
         }
 
-        // 3. Terapkan visual upgrade pada ShopManager jika ada di scene
         ShopManager shop = Object.FindFirstObjectByType<ShopManager>();
         if (shop != null)
         {
-            if (HasCompostMachine && shop.mesinKomposVisual != null)
-                shop.mesinKomposVisual.SetActive(true);
-
-            if (HasPressMachine && shop.mesinPressVisual != null)
-                shop.mesinPressVisual.SetActive(true);
-
             if (HasGerobak && shop.gerobakVisual != null)
                 shop.gerobakVisual.SetActive(true);
         }
@@ -145,9 +120,7 @@ public static class GameSession
                   " | Tas: " + MaxCapacity + " | Speed: " + MoveSpeed);
     }
 
-    /// <summary>
-    /// Mereset data sesi ke kondisi awal baru (default).
-    /// </summary>
+    // Mengembalikan seluruh data sesi ke nilai awal permainan baru.
     public static void ResetSession()
     {
         HasActiveSession = false;
@@ -155,14 +128,13 @@ public static class GameSession
         MaxCapacity = 1;
         MoveSpeed = 5f;
         HasThickGloves = false;
-        HasCompostMachine = false;
-        HasPressMachine = false;
         HasGerobak = false;
         Zona2DisposedCount = 0;
 
         Debug.Log("[GameSession] Sesi di-reset ke nilai default.");
     }
 
+    // Memulai permainan baru dari Zona 1 setelah mereset sesi dan alur cerita.
     public static void StartNewGame(string firstScene = "Level1_Zona1_Pinggiran")
     {
         ResetSession();

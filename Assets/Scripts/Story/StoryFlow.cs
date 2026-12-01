@@ -5,8 +5,8 @@ using Input = VillageEditorInput;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
+// Mengatur alur cerita permainan mulai dari dialog pembuka, tutorial kontrol, hingga dialog tiap zona.
 public class StoryFlow : MonoBehaviour
 {
     public static StoryFlow Instance { get; private set; }
@@ -20,6 +20,7 @@ public class StoryFlow : MonoBehaviour
     private GameObject tutorialRoot;
     private float tutorialOpenTime;
 
+    // Mereset referensi singleton statis saat memulai sesi Play baru.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
@@ -28,6 +29,7 @@ public class StoryFlow : MonoBehaviour
 
     public bool IsLevelExitAllowed => IsGateUnlocked("Zone2");
 
+    // Memeriksa apakah akses gerbang zona tertentu telah terbuka sesuai alur cerita.
     public bool IsGateUnlocked(string gateId)
     {
         if (gateId == "Zone2") return StoryProgress.zone2GateUnlocked && StoryProgress.zone1FollowUpDone;
@@ -35,6 +37,7 @@ public class StoryFlow : MonoBehaviour
         return false;
     }
 
+    // Menjaga hanya satu instance StoryFlow yang aktif di scene.
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -46,6 +49,7 @@ public class StoryFlow : MonoBehaviour
         Instance = this;
     }
 
+    // Memicu dialog pembuka, panel tutorial, atau pengenalan zona sesuai scene yang dimuat.
     private void Start()
     {
         if (dialogueManager == null) dialogueManager = DialogueManager.Instance;
@@ -67,8 +71,7 @@ public class StoryFlow : MonoBehaviour
             }
             else if (!StoryProgress.openingRequested && !StoryProgress.openingDone)
             {
-                // Safeguard direct playtest dari Unity Editor tanpa melewati MainMenu:
-                // hindari softlock agar dialog Tetua Zona 1 dan Gate Zona 2 tetap bisa diselesaikan.
+                // Pengaman bila scene diuji langsung dari Editor tanpa melewati MainMenu.
                 StoryProgress.openingDone = true;
                 StoryProgress.tutorialDone = true;
             }
@@ -87,6 +90,7 @@ public class StoryFlow : MonoBehaviour
         }
     }
 
+    // Menunggu jeda singkat sebelum memutar dialog pengenalan zona baru.
     private IEnumerator PlayZoneIntroDelayed(string sequenceId, float delaySeconds)
     {
         yield return new WaitForSeconds(delaySeconds);
@@ -98,6 +102,7 @@ public class StoryFlow : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    // Menutup panel tutorial kontrol ketika pemain menekan Spasi atau klik mouse.
     private void Update()
     {
         if (!StoryProgress.tutorialPanelOpen) return;
@@ -111,6 +116,7 @@ public class StoryFlow : MonoBehaviour
         StartTutorial();
     }
 
+    // Menampilkan panel petunjuk kontrol Zona 1 setelah dialog pembuka selesai.
     private void StartTutorial()
     {
         if (StoryProgress.tutorialDone || StoryProgress.tutorialPanelOpen) return;
@@ -124,6 +130,7 @@ public class StoryFlow : MonoBehaviour
         Cursor.visible = true;
     }
 
+    // Menutup panel tutorial kontrol dan mengarahkan pemain menemui Tetua Desa.
     private void FinishTutorial()
     {
         if (!StoryProgress.tutorialPanelOpen) return;
@@ -136,6 +143,7 @@ public class StoryFlow : MonoBehaviour
         ShowFeedback("Kembali ke Tetua Desa di Pos TPS untuk menerima tugas.", new Color(1f, 0.86f, 0.46f), 5f);
     }
 
+    // Memutar dialog arahan pertama dengan Tetua Desa sebelum Toko dan Gerbang Zona 2 terbuka.
     public bool TryElderInteraction()
     {
         if (!StoryProgress.tutorialDone || StoryProgress.zone1FollowUpDone) return false;
@@ -148,6 +156,7 @@ public class StoryFlow : MonoBehaviour
         return true;
     }
 
+    // Memutar dialog pengenalan saat pertama kali memasuki Zona 2 atau Zona 3.
     public void TryZoneIntro(string sequenceId)
     {
         if (dialogueManager == null || dialogueManager.IsOpen) return;
@@ -170,6 +179,7 @@ public class StoryFlow : MonoBehaviour
         }
     }
 
+    // Mencatat status terbukanya gerbang zona pada progres cerita statis.
     public void UnlockGate(string gateId)
     {
         if (gateId == "Zone2") StoryProgress.zone2GateUnlocked = true;
@@ -181,6 +191,7 @@ public class StoryFlow : MonoBehaviour
         UIManager.instance?.ShowFeedback(message, color, duration);
     }
 
+    // Membangun panel UI petunjuk kontrol Zona 1 secara runtime.
     private void EnsureTutorialUI()
     {
         if (tutorialRoot != null) return;

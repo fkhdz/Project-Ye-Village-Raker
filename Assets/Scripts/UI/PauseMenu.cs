@@ -6,10 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Menu jeda gameplay (Modul 19A reset sesi + upgrade visual Modul 19C dengan TextMeshPro Alegreya-Bold SDF).
-/// Dipasang pada Canvas_HUD di scene gameplay.
-/// </summary>
+// Mengelola menu jeda gameplay dengan tombol lanjutkan, ulangi permainan, dan kembali ke menu utama.
 [DefaultExecutionOrder(-100)]
 public class PauseMenu : MonoBehaviour
 {
@@ -20,14 +17,15 @@ public class PauseMenu : MonoBehaviour
 
     private TextMeshProUGUI zoneSubtitleText;
 
+    // Mereset status pause saat sesi Play dimulai ulang tanpa Domain Reload.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
-        // Disable Domain Reload: pause dari sesi Play sebelumnya tidak boleh ikut terbawa.
         isPaused = false;
         Time.timeScale = 1f;
     }
 
+    // Membangun panel pause saat runtime jika belum terpasang dan memastikan permainan berjalan.
     private void Start()
     {
         Time.timeScale = 1f;
@@ -44,6 +42,7 @@ public class PauseMenu : MonoBehaviour
         }
     }
 
+    // Memantau tombol Escape untuk membuka atau menutup menu jeda selama tidak ada toko atau Victory aktif.
     private void Update()
     {
         if (StoryProgress.IsGameplayInputBlocked) return;
@@ -73,6 +72,7 @@ public class PauseMenu : MonoBehaviour
         Pause();
     }
 
+    // Menampilkan menu jeda, menghentikan skala waktu, dan memunculkan kursor.
     public void Pause()
     {
         if (pauseMenuPanel == null)
@@ -99,6 +99,7 @@ public class PauseMenu : MonoBehaviour
         Cursor.visible = true;
     }
 
+    // Menutup menu jeda dan mengembalikan permainan ke kecepatan serta kunci kursor normal.
     public void Resume()
     {
         if (pauseMenuPanel != null)
@@ -112,11 +113,13 @@ public class PauseMenu : MonoBehaviour
         Cursor.visible = false;
     }
 
+    // Memulai ulang permainan dari Zona 1 beserta reset penuh sesi permainan.
     public void RestartGame()
     {
         GameSession.StartNewGame();
     }
 
+    // Mereset sesi serta progres cerita lalu kembali ke scene Menu Utama.
     public void LoadMainMenu()
     {
         Time.timeScale = 1f;
@@ -126,6 +129,7 @@ public class PauseMenu : MonoBehaviour
         SceneManager.LoadScene(0);
     }
 
+    // Membangun panel antarmuka menu jeda secara runtime memakai gaya visual desa.
     private void BuildPauseUI()
     {
         VillageMenuStyle.EnsureEventSystem();
@@ -169,6 +173,7 @@ public class PauseMenu : MonoBehaviour
         panel.SetActive(false);
     }
 
+    // Mengonversi nama scene menjadi judul zona yang ramah dibaca pemain.
     private static string GetFriendlyZoneTitle()
     {
         string sceneName = SceneManager.GetActiveScene().name;

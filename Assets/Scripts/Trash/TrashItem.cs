@@ -1,11 +1,7 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Komponen pada setiap objek sampah: metadata edukatif (Modul 16), referensi TrashData,
-/// animasi bobbing/rotasi halus, serta event spawn/destroy agar TrashSpawner v2 dapat
-/// melacak jumlah sampah aktif tanpa FindGameObjectsWithTag setiap frame.
-/// </summary>
+// Menyimpan metadata kategori sampah, menganimasikan bobbing/rotasi, dan memicu event aktif TrashSpawner.
 public class TrashItem : MonoBehaviour
 {
     [Header("Data Sampah")]
@@ -18,29 +14,23 @@ public class TrashItem : MonoBehaviour
     public float bobbingSpeed = 2f;
     public float bobbingHeight = 0.08f;
 
-    [Header("Display & Zone Metadata (Modul 16)")]
+    [Header("Display & Zone Metadata")]
     [Tooltip("Nama spesifik yang tampil di HUD, mis. 'Kaleng Soda'.")]
     public string displayName = "";
 
-    [HideInInspector] public int originZone = 0; // 1 = Zona1_TPS, 2 = Zona2_Riverbank, 3 = Zona3_BalaiDesa
+    [HideInInspector] public int originZone = 0;
 
     [Header("Kategori")]
     [Tooltip("Organik / Anorganik / B3. Jika kosong, memakai Tag GameObject.")]
     public string category = "";
 
-    /// <summary>
-    /// Event saat sampah dipungut/dihancurkan (dipakai TrashSpawner untuk mengurangi hitungan aktif).
-    /// </summary>
     public static event Action<TrashItem> OnTrashDestroyed;
-
-    /// <summary>
-    /// Event saat sampah pertama kali aktif di scene.
-    /// </summary>
     public static event Action<TrashItem> OnTrashSpawned;
 
     private Vector3 initialPosition;
     private float randomPhase;
 
+    // Menyelaraskan tag dan kategori sampah berdasarkan TrashData atau tag bawaan objek.
     private void Awake()
     {
         if (data != null && !string.IsNullOrEmpty(data.TagName))
@@ -59,6 +49,7 @@ public class TrashItem : MonoBehaviour
         }
     }
 
+    // Menyimpan posisi dasar bobbing dan melaporkan kemunculan sampah ke TrashSpawner.
     private void Start()
     {
         initialPosition = transform.position;
@@ -67,6 +58,7 @@ public class TrashItem : MonoBehaviour
         OnTrashSpawned?.Invoke(this);
     }
 
+    // Memutar objek dan menggerakkan naik-turun halus sebagai penanda item yang bisa dipungut.
     private void Update()
     {
         if (!enableAnimation) return;
@@ -77,14 +69,13 @@ public class TrashItem : MonoBehaviour
         transform.position = new Vector3(transform.position.x, newY, transform.position.z);
     }
 
+    // Memberi tahu TrashSpawner saat sampah dipungut atau dihapus dari scene.
     private void OnDestroy()
     {
         OnTrashDestroyed?.Invoke(this);
     }
 
-    /// <summary>
-    /// Label nama untuk prompt/toast. Fallback ke nama kategori bila displayName kosong.
-    /// </summary>
+    // Mengembalikan nama tampilan item sampah atau fallback ke nama kategori.
     public string GetDisplayLabel()
     {
         if (!string.IsNullOrWhiteSpace(displayName))
@@ -95,9 +86,7 @@ public class TrashItem : MonoBehaviour
         return "Sampah " + GetCategoryLabel();
     }
 
-    /// <summary>
-    /// Label kategori (Organik / Anorganik / B3), fallback ke Tag bila field category kosong.
-    /// </summary>
+    // Mengembalikan label kategori sampah ("Organik", "Anorganik", atau "B3").
     public string GetCategoryLabel()
     {
         if (!string.IsNullOrWhiteSpace(category))

@@ -3,12 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Sistem Pemunculan Sampah Ye Village Raker.
-/// 1. AreaVolume (Level 1): spawn berbasis volume, bobot kategori (0 B3 di Zona 1), exclusion zone, pool prefab low-poly seragam.
-/// 2. LegacyPoints: spawn dari titik & prefab array lama.
-/// 3. ZonaQuota (Modul 16 / Fase 22): sebaran acak antar zona, pool prefab low-poly seragam, anti-numpuk & anti-tembus bangunan.
-/// </summary>
+// Mengatur pemunculan sampah acak di semua zona dengan validasi anti-tumpuk dan anti-bangunan.
 public class TrashSpawner : MonoBehaviour
 {
     public enum SpawnerMode
@@ -20,10 +15,6 @@ public class TrashSpawner : MonoBehaviour
 
     [Header("Mode Spawner")]
     public SpawnerMode mode = SpawnerMode.AreaVolume;
-
-    // ================================================================
-    // PENGATURAN AREA & POOL DATA (Mode Area v2)
-    // ================================================================
 
     [Header("Area Spawn (Volume)")]
     public TrashSpawnArea[] spawnAreas;
@@ -50,7 +41,7 @@ public class TrashSpawner : MonoBehaviour
     [Tooltip("Peluang muncul sampah Anorganik (default 50).")]
     [Range(0, 100)] public int inorganicWeight = 50;
 
-    [Tooltip("Peluang muncul sampah B3. HARUS 0 di Level 1. Baru diisi > 0 di Level 2.")]
+    [Tooltip("Peluang muncul sampah B3. Tetap 0 di Level 1 dan aktif mulai Level 2.")]
     [Range(0, 100)] public int b3Weight = 0;
 
     [Header("Jarak & Physics")]
@@ -88,39 +79,32 @@ public class TrashSpawner : MonoBehaviour
     [Tooltip("Parent transform untuk menampung sampah hasil spawn.")]
     public Transform trashContainer;
 
-    // ================================================================
-    // PENGATURAN MODE LAMA (Backward Compatibility)
-    // ================================================================
-
-    [Header("Legacy Mode (Backward Compatibility)")]
+    [Header("Pool Tambahan (Legacy)")]
     public GameObject[] trashPrefabs;
     public Transform[] spawnPoints;
 
-    [Header("Variasi Prefab per Kategori (Modul 16 & Fase 22)")]
+    [Header("Variasi Prefab per Kategori")]
     public GameObject[] organicPrefabs;
     public GameObject[] anorganicPrefabs;
     public GameObject[] b3Prefabs;
 
-    [Header("Prefab Tunggal (Legacy / Fallback)")]
+    [Header("Prefab Tunggal (Fallback)")]
     public GameObject organicPrefab;
     public GameObject anorganicPrefab;
     public GameObject b3Prefab;
 
-    [Header("Titik Spawn 3 Zona (Modul 16)")]
+    [Header("Titik Spawn 3 Zona")]
     public Transform[] zona1SpawnPoints;
     public Transform[] zona2SpawnPoints;
     public Transform[] zona3SpawnPoints;
     public int maxTrashOnMap = 15;
 
-    // Internal tracking
     private readonly List<GameObject> activeTrashList = new List<GameObject>();
     private readonly List<Transform> protectedLandmarks = new List<Transform>();
     private Transform cachedPlayer;
     private Coroutine spawnCoroutine;
 
-    /// <summary>
-    /// Jumlah sampah aktif saat ini.
-    /// </summary>
+    // Mengembalikan jumlah sampah aktif yang masih berada di scene.
     public int ActiveTrashCount
     {
         get
@@ -130,19 +114,21 @@ public class TrashSpawner : MonoBehaviour
         }
     }
 
+    // Mendaftarkan listener spawn/hapus sampah agar daftar aktif selalu akurat.
     private void OnEnable()
     {
         TrashItem.OnTrashSpawned += HandleTrashSpawned;
         TrashItem.OnTrashDestroyed += HandleTrashDestroyed;
     }
 
+    // Melepas listener spawn/hapus sampah saat komponen nonaktif.
     private void OnDisable()
     {
         TrashItem.OnTrashSpawned -= HandleTrashSpawned;
         TrashItem.OnTrashDestroyed -= HandleTrashDestroyed;
     }
 
-    [Header("Kepadatan Map Luas (Modul 16)")]
+    [Header("Kepadatan Map Luas")]
     [Tooltip("Jumlah objek sampah awal saat Start.")]
     public int initialSpawnCount = 28;
     [Tooltip("Batas maksimum sampah aktif di map. Jika 0, memakai maxTrashOnMap.")]
@@ -152,12 +138,11 @@ public class TrashSpawner : MonoBehaviour
     [Tooltip("Offset XZ acak saat spawn agar penempatan terlihat natural.")]
     public float spawnOffsetJitter = 1.35f;
 
-    [Header("Kuota Per Zona (Mode ZonaQuota)")]
+    [Header("Kuota Per Zona")]
     [Min(0)] public int zona1Target = 7;
     [Min(0)] public int zona2Target = 14;
     [Min(0)] public int zona3Target = 7;
 
-    // ---------------- Hook Modul 17: progres pembersihan Zona 2 ----------------
     public static event System.Action<int> OnZona2TrashCleaned;
     public int Zona2CleanedCount { get; private set; }
 
@@ -180,11 +165,13 @@ public class TrashSpawner : MonoBehaviour
 
     private int EffectiveMax => maxActiveTrash > 0 ? maxActiveTrash : maxTrashOnMap;
 
+    // Memeriksa apakah scene yang sedang berjalan adalah Zona 1.
     public bool IsZona1Scene()
     {
         return string.Equals(SceneManager.GetActiveScene().name, "Level1_Zona1_Pinggiran", System.StringComparison.OrdinalIgnoreCase);
     }
 
+    // Menentukan nomor zona aktif (1, 2, atau 3) berdasarkan scene atau konfigurasi titik spawn.
     public int ResolveActiveZoneNumber()
     {
         string sceneName = SceneManager.GetActiveScene().name;
@@ -197,6 +184,7 @@ public class TrashSpawner : MonoBehaviour
         return 1;
     }
 
+    // Menginisialisasi layer, container, landmark aman, lalu menyebar populasi sampah awal.
     private void Start()
     {
         if (useFixedSeed)
@@ -230,7 +218,6 @@ public class TrashSpawner : MonoBehaviour
 
         CacheSceneLandmarks();
 
-        // Modul 18A (BUG-09): populasi awal hanya dijalankan sekali.
         if (hasInitialSpawned) return;
         hasInitialSpawned = true;
 
@@ -255,6 +242,7 @@ public class TrashSpawner : MonoBehaviour
         StartAreaMode();
     }
 
+    // Menyimpan daftar posisi tong, toko, gerbang, dan portal sebagai zona larangan spawn.
     private void CacheSceneLandmarks()
     {
         ResolvePlayerTransform();
@@ -289,6 +277,7 @@ public class TrashSpawner : MonoBehaviour
         }
     }
 
+    // Mencari Transform pemain aktif pada scene.
     private Transform ResolvePlayerTransform()
     {
         if (cachedPlayer != null) return cachedPlayer;
@@ -304,6 +293,7 @@ public class TrashSpawner : MonoBehaviour
         return cachedPlayer;
     }
 
+    // Menjalankan spawn populasi awal dan coroutine respawn untuk mode ZonaQuota.
     private void StartZonaMode()
     {
         if (!HasAnyPrefab())
@@ -324,16 +314,13 @@ public class TrashSpawner : MonoBehaviour
         spawnCoroutine = StartCoroutine(LegacySpawnRoutine());
     }
 
-    // ================================================================
-    // MODE AREA v2 (LEVEL 1)
-    // ================================================================
-
+    // Menjalankan spawn acak awal beserta coroutine respawn berkala untuk mode AreaVolume.
     private void StartAreaMode()
     {
         int targetInitial = Mathf.Min(Mathf.Max(initialSpawnCount, minActiveTrash), EffectiveMax);
         int spawned = 0;
 
-        // Pastikan minimal ada Organik dan Anorganik pada sebaran acak awal (tanpa dijejer di depan pemain).
+        // Menjamin minimal satu Organik dan satu Anorganik pada sebaran acak awal.
         if (spawnStarterTrash && targetInitial >= 2)
         {
             if (SpawnSpecificCategoryInArea(CatOrganik)) spawned++;
@@ -347,10 +334,11 @@ public class TrashSpawner : MonoBehaviour
             if (SpawnOneTrash()) spawned++;
         }
 
-        Debug.Log("[TrashSpawner v2] Initial random spawn selesai. Total aktif: " + ActiveTrashCount + " sampah.");
+        Debug.Log("[TrashSpawner] Initial random spawn selesai. Total aktif: " + ActiveTrashCount + " sampah.");
         spawnCoroutine = StartCoroutine(AreaSpawnRoutine());
     }
 
+    // Menjaga jumlah sampah tetap terisi di mode AreaVolume melalui respawn berkala dan burst.
     private IEnumerator AreaSpawnRoutine()
     {
         while (true)
@@ -381,6 +369,7 @@ public class TrashSpawner : MonoBehaviour
         }
     }
 
+    // Memunculkan satu sampah kategori tertentu di posisi acak yang tervalidasi pada AreaVolume.
     private bool SpawnSpecificCategoryInArea(string category)
     {
         GameObject prefab = GetRandomPrefabForCategory(category);
@@ -389,6 +378,7 @@ public class TrashSpawner : MonoBehaviour
         return SpawnTrashInstance(prefab, spawnPos, 1) != null;
     }
 
+    // Memunculkan satu sampah acak pada mode AreaVolume sesuai bobot kategori zona.
     private bool SpawnOneTrash()
     {
         if (spawnAreas == null || spawnAreas.Length == 0) return false;
@@ -405,10 +395,7 @@ public class TrashSpawner : MonoBehaviour
         return SpawnTrashInstance(prefab, spawnPosition, zone) != null;
     }
 
-    /// <summary>
-    /// Memunculkan sejumlah sampah secara acak di dalam zona aktif dengan validasi anti-numpuk &amp; anti-tembus bangunan.
-    /// Dipanggil oleh DemoPresenterHelper (F8) sehingga tidak lagi berjejer di depan Kades.
-    /// </summary>
+    // Memunculkan sejumlah sampah secara acak di zona aktif dengan validasi anti-numpuk dan anti-bangunan.
     public int SpawnRandomBatch(int count = 3)
     {
         if (count <= 0 || !HasAnyPrefab()) return 0;
@@ -437,6 +424,7 @@ public class TrashSpawner : MonoBehaviour
         return spawned;
     }
 
+    // Memilih prefab secara acak untuk mode AreaVolume dengan mengunci 0 B3 di Zona 1.
     private GameObject PickPrefabForAreaMode()
     {
         GameObject orgPrefab = GetRandomPrefabForCategory(CatOrganik);
@@ -459,6 +447,7 @@ public class TrashSpawner : MonoBehaviour
         return b3Candidate;
     }
 
+    // Membuat instance sampah di permukaan tanah beserta penetapan zona asalnya.
     private GameObject SpawnTrashInstance(GameObject prefab, Vector3 groundPos, int zone)
     {
         if (prefab == null) return null;
@@ -487,6 +476,7 @@ public class TrashSpawner : MonoBehaviour
         return instance;
     }
 
+    // Menyesuaikan tinggi objek sampah baru agar menapak tepat di atas permukaan tanah.
     private static void SnapInstanceToGround(GameObject instance, float groundY)
     {
         Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
@@ -522,6 +512,7 @@ public class TrashSpawner : MonoBehaviour
         instance.transform.position = pos;
     }
 
+    // Mencari koordinat spawn acak yang bebas dari bangunan, lumpur, landmark, dan sampah lain.
     public bool TryFindValidSpawnPosition(int zone, out Vector3 validPos)
     {
         validPos = Vector3.zero;
@@ -569,6 +560,7 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 
+    // Memvalidasi satu kandidat titik spawn terhadap permukaan tanah, collider solid, lumpur, pemain, dan sampah lain.
     private bool ValidateSpawnCandidate(
         Vector3 candidateXZ,
         float groundBaseY,
@@ -662,6 +654,7 @@ public class TrashSpawner : MonoBehaviour
         return true;
     }
 
+    // Melakukan raycast vertikal untuk mendapatkan ketinggian tanah valid serta menolak atap, air, atau jembatan.
     private bool TryGetValidGroundY(Vector3 candidate, float groundBaseY, out float groundY)
     {
         groundY = groundBaseY;
@@ -726,6 +719,7 @@ public class TrashSpawner : MonoBehaviour
         return dx * dx + dz * dz;
     }
 
+    // Mengecek apakah kandidat posisi berada terlalu dekat dengan area TPS, Tetua, atau spawn awal pemain.
     private bool IsInExclusionZone(Vector3 pos)
     {
         if (HorizontalDistanceSq(pos, tpsCenter) < tpsExclusionRadius * tpsExclusionRadius)
@@ -747,6 +741,7 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 
+    // Mengecek jarak horizontal kandidat spawn terhadap seluruh sampah yang masih aktif di map.
     private bool IsTooCloseToAnyTrash(Vector3 pos, float minSpacing)
     {
         CleanActiveTrashList();
@@ -788,6 +783,7 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 
+    // Memilih area spawn secara acak berbobot pada mode AreaVolume.
     private TrashSpawnArea SelectRandomArea()
     {
         int totalWeight = 0;
@@ -834,10 +830,7 @@ public class TrashSpawner : MonoBehaviour
         }
     }
 
-    // ================================================================
-    // MODE LAMA (Backward Compatibility)
-    // ================================================================
-
+    // Menjalankan spawn awal dan loop pemunculan untuk mode titik legacy.
     private void StartLegacyMode()
     {
         if (trashPrefabs == null || trashPrefabs.Length == 0)
@@ -856,6 +849,7 @@ public class TrashSpawner : MonoBehaviour
         spawnCoroutine = StartCoroutine(LegacySpawnRoutine());
     }
 
+    // Menangani respawn berkala serta burst respawn untuk mode ZonaQuota dan LegacyPoints.
     private IEnumerator LegacySpawnRoutine()
     {
         while (true)
@@ -915,8 +909,7 @@ public class TrashSpawner : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------ populasi awal
-
+    // Memunculkan kuota sampah awal pada setiap zona aktif.
     private void SpawnInitialPopulation()
     {
         int z1 = SpawnQuota(1, zona1Target);
@@ -928,9 +921,7 @@ public class TrashSpawner : MonoBehaviour
         LogPopulationReport();
     }
 
-    /// <summary>
-    /// Ringkasan QA Modul 16: sebaran kategori per zona + deteksi sampah nyasar di jembatan/air.
-    /// </summary>
+    // Mencatat distribusi kategori sampah per zona dan mendeteksi sampah nyasar di sungai atau jembatan.
     private void LogPopulationReport()
     {
         string[] tags = { CatOrganik, CatAnorganik, CatB3 };
@@ -972,6 +963,7 @@ public class TrashSpawner : MonoBehaviour
         }
     }
 
+    // Memunculkan sejumlah target sampah pada daftar titik acak untuk satu zona.
     private int SpawnQuota(int zone, int count)
     {
         if (count <= 0) return 0;
@@ -1009,8 +1001,7 @@ public class TrashSpawner : MonoBehaviour
         return spawned;
     }
 
-    // ------------------------------------------------------------ spawn helpers
-
+    // Mencoba memunculkan satu sampah di zona tertentu berdasarkan daftar titik zona atau fallback acak.
     private bool TrySpawnInZone(int zone)
     {
         Transform[] points = GetZonePoints(zone);
@@ -1039,6 +1030,7 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 
+    // Mencoba menempatkan satu sampah di sekitar satu titik spawn dengan jitter dan validasi posisi.
     private bool TrySpawnAt(Transform point, int zone)
     {
         if (point == null)
@@ -1069,6 +1061,7 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 
+    // Memilih nomor zona target untuk siklus respawn berdasarkan kuota zona aktif.
     private int PickRespawnZone()
     {
         int w1 = (zona1Target > 0 && zona1SpawnPoints != null && zona1SpawnPoints.Length > 0) ? zona1Target : 0;
@@ -1090,6 +1083,7 @@ public class TrashSpawner : MonoBehaviour
         return 3;
     }
 
+    // Menentukan kategori sampah berdasarkan zona sambil mengunci 0 B3 pada Zona 1.
     private string PickCategoryForZone(int zone)
     {
         if (zone == 1 || IsZona1Scene())
@@ -1106,10 +1100,7 @@ public class TrashSpawner : MonoBehaviour
         return CatB3;
     }
 
-    /// <summary>
-    /// Memilih prefab low-poly acak untuk kategori tertentu di semua zona &amp; mode.
-    /// Zona 1 mengunci kategori B3 agar selalu dialihkan ke Organik/Anorganik.
-    /// </summary>
+    // Memilih prefab low-poly acak sesuai kategori dengan proteksi bebas B3 di Zona 1.
     public GameObject GetRandomPrefabForCategory(string category)
     {
         string key = string.IsNullOrEmpty(category) ? "" : category.Trim().ToLowerInvariant();
@@ -1122,7 +1113,7 @@ public class TrashSpawner : MonoBehaviour
         GameObject legacy = null;
         List<TrashData> dataList = null;
 
-        // Penting: cek "anorganik" SEBELUM "organik" karena "anorganik" mengandung kata "organik".
+        // Mengecek "anorganik" sebelum "organik" agar substring tidak salah cocok.
         if (key.Contains("anorganik"))
         {
             pool = anorganicPrefabs;
@@ -1142,7 +1133,6 @@ public class TrashSpawner : MonoBehaviour
             dataList = b3Pool;
         }
 
-        // Prioritas 1: Array prefab low-poly seragam (dipakai di Zona 1, 2, dan 3).
         GameObject fromPool = PickRandomNonNull(pool);
         if (fromPool != null)
         {
@@ -1154,7 +1144,6 @@ public class TrashSpawner : MonoBehaviour
             return legacy;
         }
 
-        // Prioritas 2: Fallback TrashData pool (AreaVolume legacy).
         if (dataList != null && dataList.Count > 0)
         {
             int start = Random.Range(0, dataList.Count);
@@ -1165,7 +1154,6 @@ public class TrashSpawner : MonoBehaviour
             }
         }
 
-        // Fallback terakhir: cari di trashPrefabs lama berdasarkan Tag.
         if (trashPrefabs != null)
         {
             List<GameObject> matches = new List<GameObject>();
@@ -1190,6 +1178,7 @@ public class TrashSpawner : MonoBehaviour
         return null;
     }
 
+    // Memeriksa apakah spawner memiliki minimal satu prefab sampah yang siap digunakan.
     public bool HasAnyPrefab()
     {
         return PickRandomNonNull(organicPrefabs) != null ||
@@ -1243,8 +1232,7 @@ public class TrashSpawner : MonoBehaviour
         return anyZoneWired ? null : spawnPoints;
     }
 
-    // ------------------------------------------------------------ utilitas
-
+    // Menghitung seluruh sampah aktif pada scene berdasarkan tag kategori.
     private static int CountActiveTrash()
     {
         return GameObject.FindGameObjectsWithTag(CatOrganik).Length
@@ -1252,15 +1240,14 @@ public class TrashSpawner : MonoBehaviour
              + GameObject.FindGameObjectsWithTag(CatB3).Length;
     }
 
+    // Menolak titik koordinat yang berada di atas jembatan kayu atau palung sungai Zona 2.
     private static bool IsSafeZona2Position(Vector3 position)
     {
-        // Zona terlarang jembatan kayu.
         if (Mathf.Abs(position.x) < 3.5f && position.z > -4.0f && position.z < 11.0f)
         {
             return false;
         }
 
-        // Palung air sungai.
         if (position.z > -2.6f && position.z < 9.6f)
         {
             return false;
@@ -1269,6 +1256,7 @@ public class TrashSpawner : MonoBehaviour
         return true;
     }
 
+    // Mengacak urutan elemen daftar Transform memakai algoritma Fisher-Yates.
     private static void Shuffle(List<Transform> list)
     {
         for (int i = list.Count - 1; i > 0; i--)
@@ -1280,12 +1268,7 @@ public class TrashSpawner : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------ hook Modul 17
-
-    /// <summary>
-    /// Dipanggil saat sampah dipungut pemain. Tetap dipertahankan demi kompatibilitas API lama;
-    /// pemulihan sungai Zona 2 sejak Fase 22 dipicu saat pembuangan benar di TrashBin.
-    /// </summary>
+    // Mencatat pengambilan sampah Zona 2 dan memicu event untuk kompatibilitas listener eksternal.
     public void NotifyTrashPickedUp(TrashItem item)
     {
         if (item == null || item.originZone != 2)
@@ -1296,15 +1279,14 @@ public class TrashSpawner : MonoBehaviour
         RegisterZona2TrashCleaned();
     }
 
+    // Menambah penghitung pungut Zona 2 serta memicu event OnZona2TrashCleaned.
     public void RegisterZona2TrashCleaned()
     {
         Zona2CleanedCount++;
         OnZona2TrashCleaned?.Invoke(Zona2CleanedCount);
     }
 
-    /// <summary>
-    /// Dipanggil saat Balai Desa direnovasi atau Victory untuk menghentikan spawn.
-    /// </summary>
+    // Menghentikan seluruh coroutine pemunculan sampah saat permainan berakhir.
     public void StopSpawning()
     {
         isSpawning = false;
@@ -1316,10 +1298,7 @@ public class TrashSpawner : MonoBehaviour
         Debug.Log("[TrashSpawner] Spawning dihentikan.");
     }
 
-    /// <summary>
-    /// Menghapus seluruh sampah yang masih berserakan di scene.
-    /// Dipakai saat ending agar desa benar-benar bersih setelah renovasi.
-    /// </summary>
+    // Menghapus seluruh objek sampah yang tersisa di scene setelah Balai Desa direnovasi.
     public void ClearAllTrash()
     {
         string[] trashTags = { "Organik", "Anorganik", "B3" };

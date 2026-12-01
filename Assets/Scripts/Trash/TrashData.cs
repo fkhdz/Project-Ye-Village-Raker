@@ -1,8 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Jenis kategori sampah sesuai GDD Ye Village Raker.
-/// </summary>
+// Mendefinisikan tiga kategori sampah utama di dalam permainan.
 public enum TrashType
 {
     Organic,
@@ -10,10 +8,7 @@ public enum TrashType
     B3
 }
 
-/// <summary>
-/// ScriptableObject untuk mendefinisikan variasi sampah (Organik, Anorganik, B3).
-/// Memudahkan penambahan variasi jenis baru tanpa mengubah sistem Spawner.
-/// </summary>
+// Menyimpan konfigurasi satu jenis variasi sampah sebagai ScriptableObject.
 [CreateAssetMenu(fileName = "TrashData", menuName = "YeVillageRaker/Trash Data")]
 public class TrashData : ScriptableObject
 {
@@ -29,9 +24,7 @@ public class TrashData : ScriptableObject
     [Tooltip("Poin dasar saat dipilah ke tong yang benar (default 10).")]
     public int pointValue = 10;
 
-    /// <summary>
-    /// Tag Unity yang sesuai dengan jenis sampah ("Organik", "Anorganik", "B3").
-    /// </summary>
+    // Mengembalikan tag GameObject Unity sesuai kategori sampah.
     public string TagName
     {
         get

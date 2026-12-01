@@ -2,20 +2,16 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Billboard label 3D yang selalu menghadap kamera (Modul 13, Fitur 4).
-/// Menempel pada tong sampah dan Tetua Desa agar pemain mengenali dari kejauhan.
-/// Fase 20B: seluruh label memakai TextMeshPro (Alegreya-Bold SDF), bukan UnityEngine.UI.Text.
-/// </summary>
+// Menampilkan label dunia 3D berbasiskan TextMeshPro yang selalu menghadap arah kamera utama.
 public class WorldLabelBillboard : MonoBehaviour
 {
+    // Mengonversi teks legacy di bawah label agar seragam memakai TextMeshPro.
     private void Awake()
     {
-        // Jaring pengaman untuk scene lama: ganti teks legacy tanpa menyisakan dua Graphic
-        // pada GameObject yang sama. Scene Level 1-3 juga dimigrasikan via Phase20BHotfixTool.
         NormalizeLegacyText(gameObject);
     }
 
+    // Memutar papan label setiap LateUpdate agar selalu sejajar dengan arah hadap kamera.
     private void LateUpdate()
     {
         Camera cam = Camera.main;
@@ -24,6 +20,7 @@ public class WorldLabelBillboard : MonoBehaviour
         transform.forward = cam.transform.forward;
     }
 
+    // Membuat papan label WorldSpace 3D di atas Transform target dengan warna latar tertentu.
     public static GameObject CreateLabel(Transform parent, string text, Color bgColor, Vector3 localOffset)
     {
         GameObject labelRoot = new GameObject("WorldLabel_" + text);
@@ -81,10 +78,7 @@ public class WorldLabelBillboard : MonoBehaviour
         return labelRoot;
     }
 
-    /// <summary>
-    /// Mengganti seluruh UnityEngine.UI.Text di bawah root dengan TMP tanpa menumpuk Graphic.
-    /// Aman dipanggil berulang (idempoten) dan dipakai oleh tool Editor maupun fallback runtime.
-    /// </summary>
+    // Mengganti seluruh komponen UI.Text lama di bawah root menjadi TextMeshProUGUI tanpa duplikasi Graphic.
     public static void NormalizeLegacyText(GameObject root)
     {
         if (root == null) return;
@@ -126,7 +120,7 @@ public class WorldLabelBillboard : MonoBehaviour
             label.fontStyle = style == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
             label.raycastTarget = raycast;
 
-            // Matikan komponen lama lebih dulu supaya tidak ada dua Graphic aktif dalam satu frame.
+            // Menonaktifkan objek teks lama lebih dulu agar tidak ada dua Graphic aktif dalam satu frame.
             owner.SetActive(false);
             if (Application.isPlaying)
             {
@@ -139,6 +133,7 @@ public class WorldLabelBillboard : MonoBehaviour
         }
     }
 
+    // Menyetel font, ukuran, warna, dan outline pada komponen TextMeshProUGUI label 3D.
     private static void ConfigureLabelText(TextMeshProUGUI label, string content, float fontSize, Color color)
     {
         if (label == null) return;

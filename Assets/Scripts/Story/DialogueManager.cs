@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+// Mengendalikan tampilan percakapan cerita antara Kepala Desa dan Tetua Desa.
 public class DialogueManager : MonoBehaviour
 {
     public static DialogueManager Instance { get; private set; }
@@ -56,12 +57,14 @@ public class DialogueManager : MonoBehaviour
     private bool savedCursorVisible;
     private bool controlsCaptured;
 
+    // Mereset referensi singleton statis saat memulai sesi Play baru.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
         Instance = null;
     }
 
+    // Menjaga singleton DialogueManager dan menyiapkan struktur UI dialog.
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -74,6 +77,7 @@ public class DialogueManager : MonoBehaviour
         EnsureUI();
     }
 
+    // Menerima input Spasi atau klik kiri untuk melanjutkan baris dialog aktif.
     private void Update()
     {
         if (!IsOpen) return;
@@ -87,12 +91,14 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
+    // Memulihkan kontrol pemain bila objek dialog dihancurkan saat masih terbuka.
     private void OnDestroy()
     {
         if (IsOpen) RestoreControls();
         if (Instance == this) Instance = null;
     }
 
+    // Memulai pemutaran satu rangkaian dialog berdasarkan sequenceId beserta callback selesai.
     public void Play(string sequenceId, Action completed)
     {
         if (IsOpen)
@@ -121,6 +127,7 @@ public class DialogueManager : MonoBehaviour
         RenderLine();
     }
 
+    // Menutup jendela dialog, mengembalikan kontrol pemain, dan menjalankan callback selesai.
     public void Close()
     {
         if (!IsOpen) return;
@@ -135,6 +142,7 @@ public class DialogueManager : MonoBehaviour
         callback?.Invoke();
     }
 
+    // Mencari aset DialogueSequence dari slot terpasang atau folder Resources/Dialogue.
     private DialogueSequence Resolve(string sequenceId)
     {
         if (string.IsNullOrEmpty(sequenceId)) return null;
@@ -145,6 +153,7 @@ public class DialogueManager : MonoBehaviour
         return Resources.Load<DialogueSequence>("Dialogue/" + sequenceId);
     }
 
+    // Berpindah ke baris dialog berikutnya atau menutup dialog setelah baris terakhir.
     private void Advance()
     {
         if (currentSequence == null) return;
@@ -159,6 +168,7 @@ public class DialogueManager : MonoBehaviour
         Close();
     }
 
+    // Menampilkan teks pembicara, isi kalimat, sorotan potret, dan petunjuk lanjut pada UI.
     private void RenderLine()
     {
         if (currentSequence == null) return;
@@ -182,6 +192,7 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
+    // Mengatur skala dan kecerahan potret karakter sesuai pihak yang sedang berbicara.
     private void SetPortraitFocus(Image image, bool active, float baseX)
     {
         if (image == null) return;
@@ -191,6 +202,7 @@ public class DialogueManager : MonoBehaviour
         rect.anchoredPosition = new Vector2(baseX, active ? -60f : -105f);
     }
 
+    // Menghentikan sementara pergerakan Kades dan kamera serta membuka kursor selama dialog.
     private void CaptureControls()
     {
         if (controlsCaptured) return;
@@ -230,6 +242,7 @@ public class DialogueManager : MonoBehaviour
         Cursor.visible = true;
     }
 
+    // Mengembalikan komponen gerak pemain, kamera, dan status kursor setelah dialog selesai.
     private void RestoreControls()
     {
         if (!controlsCaptured) return;
@@ -246,6 +259,7 @@ public class DialogueManager : MonoBehaviour
         thirdPersonCamera = null;
     }
 
+    // Membangun kanvas UI kotak dialog beserta potret pembicara jika belum tersedia.
     private void EnsureUI()
     {
         if (root != null) return;
@@ -322,7 +336,7 @@ public class DialogueManager : MonoBehaviour
         bodyText.outlineWidth = 0.1f;
         bodyText.outlineColor = TextOutlineColor;
 
-        // Teks petunjuk selalu tampil, digeser ke dalam agar tidak menabrak ornamen panah emas.
+        // Teks petunjuk digeser ke dalam agar tidak bertabrakan dengan ornamen sudut balon dialog.
         continueIndicator = CreateRect("ContinueIndicator", panel.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
             new Vector2(-180f, 52f), new Vector2(310f, 30f));
         continueIndicator.GetComponent<RectTransform>().pivot = new Vector2(1f, 0f);

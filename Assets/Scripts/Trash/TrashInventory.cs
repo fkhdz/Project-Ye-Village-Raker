@@ -4,24 +4,14 @@ using UnityEngine;
 using Input = VillageEditorInput;
 #endif
 
-/// <summary>
-/// Sistem tas sampah Kades (sesuai dokumen 03).
-/// Dipasang pada GameObject "Kades" (Player).
-/// Menangani deteksi sampah (trigger), pengambilan dengan [E],
-/// kapasitas tas, dan debuff lambat saat membawa limbah B3.
-/// Modul 13: Integrasi Interaction Prompt dan Toast Feedback.
-/// Modul 18A: Ekspos data antrean (FIFO) untuk HUD slot warna (BUG-05).
-/// </summary>
+// Mengelola tas sampah Kades (FIFO), pengambilan dengan [E], kapasitas tas, dan debuff limbah B3.
 public class TrashInventory : MonoBehaviour
 {
-    /// <summary>
-    /// Modul 18A: data ringan satu slot antrean tas (tanpa mengubah logika FIFO).
-    /// Urutan list = urutan buang: index 0 adalah sampah yang keluar lebih dulu.
-    /// </summary>
+    // Menyimpan metadata satu slot antrean sampah (indeks 0 keluar lebih dulu).
     public struct TrashQueueSlotInfo
     {
-        public string category;    // "Organik", "Anorganik", "B3"
-        public string displayName; // mis. "Kaleng Soda", "Jerigen Kimia"
+        public string category;
+        public string displayName;
     }
 
     [Header("Kapasitas Tas")]
@@ -31,10 +21,6 @@ public class TrashInventory : MonoBehaviour
     [Header("Upgrade")]
     public bool hasThickGloves = false;
 
-    /// <summary>
-    /// Modul 18A: dipanggil setiap sampah dipungut, dibuang, atau maxCapacity berubah.
-    /// HUD memakai event ini agar tidak melakukan alokasi di Update().
-    /// </summary>
     public event System.Action OnInventoryChanged;
 
     private readonly List<TrashQueueSlotInfo> queueSlots = new List<TrashQueueSlotInfo>();
@@ -43,29 +29,17 @@ public class TrashInventory : MonoBehaviour
     private TrashSpawner trashSpawner;
     private GameObject currentTargetTrash = null;
 
-    /// <summary>
-    /// Modul 17: status debuff B3 untuk VFX (membawa B3 tanpa Sarung Tangan Tebal).
-    /// Read-only, tidak mengubah logika gameplay lama.
-    /// </summary>
     public bool IsB3SlowActive => carriedTrash.Contains("B3") && !hasThickGloves;
-
-    /// <summary>Jumlah slot antrean yang sedang terisi.</summary>
     public int QueueCount => carriedTrash.Count;
 
+    // Mengambil referensi pengontrol pemain dan spawner di scene.
     private void Start()
     {
         playerController = GetComponent<PlayerController>();
         trashSpawner = FindFirstObjectByType<TrashSpawner>();
     }
 
-    // ================================================================
-    //  MODUL 18A: DATA ANTREAN (BUG-05)
-    // ================================================================
-
-    /// <summary>
-    /// Salin isi antrean tas ke buffer (index 0 = siap buang lebih dulu).
-    /// Buffer dipakai ulang oleh HUD agar tidak ada alokasi per frame.
-    /// </summary>
+    // Menyalin snapshot isi antrean tas ke buffer HUD agar bebas alokasi berulang.
     public void GetQueueSnapshot(List<TrashQueueSlotInfo> buffer)
     {
         if (buffer == null)
@@ -82,7 +56,7 @@ public class TrashInventory : MonoBehaviour
         }
     }
 
-    /// <summary>Slot paling depan (yang keluar saat menekan [E] di tong).</summary>
+    // Mengambil data slot terdepan tas yang siap dibuang saat menekan [E] di tong.
     public bool TryGetTopSlot(out TrashQueueSlotInfo slot)
     {
         SyncQueueSlots();
@@ -97,19 +71,13 @@ public class TrashInventory : MonoBehaviour
         return false;
     }
 
-    /// <summary>
-    /// Dipanggil ShopManager setelah membeli Kantong / Gerobak agar HUD
-    /// langsung menggambar ulang deretan slot sesuai kapasitas baru.
-    /// </summary>
+    // Memicu event pembaruan UI saat kapasitas tas berubah setelah membeli upgrade.
     public void NotifyCapacityChanged()
     {
         OnInventoryChanged?.Invoke();
     }
 
-    /// <summary>
-    /// Menjaga queueSlots tetap sejajar dengan carriedTrash meskipun list lama
-    /// diubah dari luar (mis. save/load atau kode legacy).
-    /// </summary>
+    // Menyelaraskan daftar metadata queueSlots dengan daftar kategori carriedTrash.
     private void SyncQueueSlots()
     {
         if (queueSlots.Count == carriedTrash.Count)
@@ -123,7 +91,6 @@ public class TrashInventory : MonoBehaviour
             TrashQueueSlotInfo info;
             if (i < queueSlots.Count && queueSlots[i].category == carriedTrash[i])
             {
-                // Pertahankan nama tampil yang sudah tersimpan.
                 info = queueSlots[i];
             }
             else
@@ -139,10 +106,7 @@ public class TrashInventory : MonoBehaviour
         queueSlots.AddRange(rebuilt);
     }
 
-    // ================================================================
-    //  DETEKSI & PENGAMBILAN
-    // ================================================================
-
+    // Mendeteksi objek sampah terdekat yang masuk trigger pemain dan menampilkan prompt pungut.
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Organik") || other.CompareTag("Anorganik") || other.CompareTag("B3"))
@@ -160,10 +124,7 @@ public class TrashInventory : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Modul 16: Format prompt edukatif, mis. "[E] Pungut Kaleng Soda (Anorganik)".
-    /// Fallback mulus ke format lama bila prefab tidak punya displayName.
-    /// </summary>
+    // Menyusun teks petunjuk pungut yang menampilkan nama objek beserta kategori sampahnya.
     private static string BuildPickupPrompt(GameObject trash)
     {
         TrashItem item = trash.GetComponent<TrashItem>();
@@ -175,6 +136,7 @@ public class TrashInventory : MonoBehaviour
         return "[E] Pungut Sampah " + trash.tag;
     }
 
+    // Membersihkan target sampah dan prompt ketika pemain menjauh dari sampah tersebut.
     private void OnTriggerExit(Collider other)
     {
         if (other.gameObject == currentTargetTrash)
@@ -184,6 +146,7 @@ public class TrashInventory : MonoBehaviour
         }
     }
 
+    // Memproses tombol [E] untuk memungut sampah ke dalam tas selama kapasitas mencukupi.
     private void Update()
     {
         if (Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked) return;
@@ -198,7 +161,6 @@ public class TrashInventory : MonoBehaviour
                     ? pickedItem.displayName
                     : "Sampah " + trashTag;
 
-                // Modul 18A: sinkronkan antrean lama DULU, lalu tambah ke keduanya.
                 SyncQueueSlots();
                 carriedTrash.Add(trashTag);
                 queueSlots.Add(new TrashQueueSlotInfo
@@ -207,7 +169,6 @@ public class TrashInventory : MonoBehaviour
                     displayName = pickedLabel
                 });
 
-                // Modul 16: hook progres pembersihan Zona 2 (kesiapan Modul 17).
                 if (trashSpawner == null)
                 {
                     trashSpawner = FindFirstObjectByType<TrashSpawner>();
@@ -228,7 +189,6 @@ public class TrashInventory : MonoBehaviour
 
                 EvaluateB3Debuff();
 
-                // Toast feedback: berhasil pungut
                 if (UIManager.instance != null)
                 {
                     string msg = "Memungut " + pickedLabel + " (" + carriedTrash.Count + "/" + maxCapacity + ")";
@@ -245,7 +205,6 @@ public class TrashInventory : MonoBehaviour
             }
             else
             {
-                // Toast feedback: tas penuh
                 UIManager.instance?.ShowFeedback("Tas Penuh! Pilah sampah ke tong dulu.", new Color(1f, 0.65f, 0f));
 
                 Debug.Log("Tas Penuh!");
@@ -253,11 +212,7 @@ public class TrashInventory : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Mengaktifkan efek lambat jika membawa B3 tanpa Sarung Tangan.
-    /// Dipanggil saat pickup, saat membuang sampah (RemoveTopTrash),
-    /// dan oleh ShopManager setelah membeli Sarung Tangan.
-    /// </summary>
+    // Mengevaluasi dan menerapkan status perlambatan B3 pada PlayerController.
     public void EvaluateB3Debuff()
     {
         if (playerController == null)
@@ -271,11 +226,7 @@ public class TrashInventory : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Mengeluarkan sampah paling atas dari tas (dipanggil oleh TrashBin).
-    /// Mengembalikan tag sampah, atau string kosong jika tas kosong.
-    /// FIFO: index 0 keluar lebih dulu (sama dengan slot #1 di HUD).
-    /// </summary>
+    // Mengeluarkan sampah paling depan dari antrean FIFO tas saat dibuang ke tong.
     public string RemoveTopTrash()
     {
         if (carriedTrash.Count > 0)

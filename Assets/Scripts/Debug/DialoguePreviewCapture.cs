@@ -1,13 +1,17 @@
+#if UNITY_EDITOR
 using System.Collections;
 using System.IO;
 using System.Reflection;
+#endif
 using UnityEngine;
 
+// Utilitas Editor untuk mengambil tangkapan layar pratinjau dialog secara otomatis.
 public class DialoguePreviewCapture : MonoBehaviour
 {
 #if UNITY_EDITOR
     private const string PathKey = "YeVillage.DialoguePreview.Path";
 
+    // Memasang komponen pengambil tangkapan layar bila EditorPrefs target path terisi.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Bootstrap()
     {
@@ -25,6 +29,7 @@ public class DialoguePreviewCapture : MonoBehaviour
 
     private string outputPath;
 
+    // Menunggu dialog terbuka lalu mengambil gambar baris awal dan baris akhir dialog.
     private IEnumerator Start()
     {
         float timeout = 8f;
@@ -54,6 +59,7 @@ public class DialoguePreviewCapture : MonoBehaviour
         Finish();
     }
 
+    // Menyimpan tangkapan layar ke direktori tujuan.
     private static void Capture(string path)
     {
         string fullPath = Path.GetFullPath(path);
@@ -63,6 +69,7 @@ public class DialoguePreviewCapture : MonoBehaviour
         Debug.Log("[DialoguePreviewCapture] Screenshot disimpan: " + fullPath);
     }
 
+    // Melompat ke baris terakhir dialog aktif menggunakan refleksi.
     private static void AdvanceToLastLine()
     {
         DialogueManager manager = DialogueManager.Instance;
@@ -84,6 +91,7 @@ public class DialoguePreviewCapture : MonoBehaviour
         }
     }
 
+    // Menghentikan Play Mode Editor setelah pengambilan gambar selesai.
     private void Finish()
     {
         UnityEditor.EditorApplication.isPlaying = false;

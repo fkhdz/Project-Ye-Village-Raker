@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+// Mengatur interaksi pembukaan gerbang antarzona memakai saldo poin serta transisi ke scene tujuan.
 [RequireComponent(typeof(BoxCollider))]
 public class ZoneGate : MonoBehaviour
 {
@@ -41,6 +42,7 @@ public class ZoneGate : MonoBehaviour
     private GateVisualState? lastVisualState;
     private string lastVisualBannerText = "";
 
+    // Menyelaraskan harga gerbang Zona 3, memastikan trigger aktif, serta menyiapkan papan nama gerbang.
     private void Awake()
     {
         if (string.Equals(gateId, "Zone3", System.StringComparison.OrdinalIgnoreCase) && price == 300)
@@ -55,12 +57,14 @@ public class ZoneGate : MonoBehaviour
         RefreshVisuals(true, instant: true);
     }
 
+    // Memperbarui status visual gerbang setelah semua manajer scene siap.
     private void Start()
     {
         CacheSigns();
         RefreshVisuals(true, instant: true);
     }
 
+    // Menandai pemain berada di area gerbang dan menampilkan prompt interaksi atau syarat poin.
     private void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
@@ -69,6 +73,7 @@ public class ZoneGate : MonoBehaviour
         UpdatePrompt();
     }
 
+    // Menghapus prompt interaksi gerbang ketika pemain menjauh.
     private void OnTriggerExit(Collider other)
     {
         if (!other.CompareTag("Player")) return;
@@ -76,6 +81,7 @@ public class ZoneGate : MonoBehaviour
         UIManager.instance?.ClearInteractionPrompt("ZoneGate_" + gateId);
     }
 
+    // Menyegarkan papan status gerbang berkala dan memproses tombol [E] saat pemain di dekat gerbang.
     private void Update()
     {
         if (Time.unscaledTime >= nextRefreshTime)
@@ -105,6 +111,7 @@ public class ZoneGate : MonoBehaviour
         return false;
     }
 
+    // Memperbarui teks prompt HUD sesuai prasyarat cerita dan kecukupan poin pemain.
     private void UpdatePrompt()
     {
         if (IsUnlocked())
@@ -127,6 +134,7 @@ public class ZoneGate : MonoBehaviour
         UIManager.instance?.SetInteractionPrompt("ZoneGate_" + gateId, message);
     }
 
+    // Memvalidasi prasyarat dan saldo poin lalu membuka gerbang serta memulai transisi zona.
     public void TryBuy()
     {
         if (IsUnlocked() || isTransitioning || Time.frameCount == lastPurchaseFrame) return;
@@ -181,6 +189,7 @@ public class ZoneGate : MonoBehaviour
         }
     }
 
+    // Mengambil komponen teks dan latar papan nama gerbang lalu memasangnya ke gapura.
     private void CacheSigns()
     {
         if (signsCached) return;
@@ -214,6 +223,7 @@ public class ZoneGate : MonoBehaviour
         }
     }
 
+    // Mengambil atau membuat label TextMeshProUGUI pada papan status gerbang.
     private static TextMeshProUGUI ResolveSignLabel(GameObject sign)
     {
         TextMeshProUGUI label = sign.GetComponentInChildren<TextMeshProUGUI>(true);
@@ -222,7 +232,6 @@ public class ZoneGate : MonoBehaviour
             return label;
         }
 
-        // Scene lama: ganti Text legacy tanpa menyisakan dua Graphic pada objek yang sama.
         WorldLabelBillboard.NormalizeLegacyText(sign);
         label = sign.GetComponentInChildren<TextMeshProUGUI>(true);
         if (label != null)
@@ -259,6 +268,7 @@ public class ZoneGate : MonoBehaviour
         return tmp;
     }
 
+    // Memperbarui status penghalang, animasi pintu gapura, dan teks spanduk sesuai kondisi gerbang.
     private void RefreshVisuals(bool force, bool instant = false)
     {
         bool unlocked = IsUnlocked();
@@ -275,7 +285,6 @@ public class ZoneGate : MonoBehaviour
         lastVisualState = state;
 
         if (barrier != null) barrier.SetActive(!unlocked);
-        // Gapura_Visual_P21B is a sibling: collision stops immediately, the frame and leaves stay visible.
         if (gateVisuals != null) gateVisuals.ApplyState(state, instant);
         if (lockedSign != null) lockedSign.SetActive(!unlocked);
         if (unlockedSign != null) unlockedSign.SetActive(unlocked);
@@ -309,6 +318,7 @@ public class ZoneGate : MonoBehaviour
         }
     }
 
+    // Mengubah teks dan warna latar papan pengumuman gerbang secara langsung.
     private void ApplySignStyle(TextMeshProUGUI label, Image bg, RectTransform bgRect, string text, Color color)
     {
         if (bg != null) bg.color = color;
@@ -323,6 +333,7 @@ public class ZoneGate : MonoBehaviour
         }
     }
 
+    // Menunggu jeda singkat sebelum menyimpan sesi dan memuat scene zona berikutnya.
     private IEnumerator TransitionAfterDelay()
     {
         yield return new WaitForSeconds(transitionDelay);

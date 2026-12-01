@@ -1,15 +1,9 @@
 using System.Collections;
-using UnityEngine;
 using TMPro;
+using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
-/// <summary>
-/// Pengendali kondisi menang (Victory) sesuai dokumen 07.
-/// Dipasang pada GameObject "GameManager" yang sama dengan ScoreManager.
-/// Dipanggil oleh ShopManager saat pemain membeli "Renovasi Balai Desa" (1500 poin).
-/// Modul 14: Auto-discovery referensi, runtime Victory Panel, dan urutan sinematik.
-/// </summary>
+// Mengendalikan kondisi kemenangan permainan, transisi renovasi Balai Desa, dan panel Victory.
 public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
@@ -36,27 +30,21 @@ public class GameManager : MonoBehaviour
     private bool victoryTriggered;
     private TextMeshProUGUI victoryStatsText;
 
-    /// <summary>
-    /// True jika victory sudah dipicu. Dipakai PauseMenu (Fase 9) agar tidak ikut memproses ESC.
-    /// </summary>
     public bool IsVictory => victoryTriggered;
 
-    /// <summary>
-    /// True hanya setelah kartu Victory benar-benar tampil. Dipakai UIManager agar toast
-    /// selebrasi 1.8 detik tetap terbaca sebelum seluruh HUD ditutup.
-    /// </summary>
+    // Bernilai true setelah kartu Victory tampil penuh agar toast selebrasi tidak langsung tertutup.
     public bool IsVictoryPanelVisible { get; private set; }
 
+    // Mereset referensi singleton statis saat memulai sesi Play baru.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
-        // Disable Domain Reload: buang referensi singleton dari sesi Play sebelumnya.
         instance = null;
     }
 
+    // Menyiapkan singleton GameManager, referensi scene, dan komponen helper demo.
     private void Awake()
     {
-        // Pola singleton dasar: hanya satu GameManager yang aktif.
         if (instance != null && instance != this)
         {
             Debug.LogWarning("[GameManager] Instance duplikat terdeteksi. Menghancurkan komponen duplikat.");
@@ -67,13 +55,13 @@ public class GameManager : MonoBehaviour
         instance = this;
         ResolveSceneReferences();
 
-        // Modul 14: pastikan Demo Presenter Helper selalu tersedia di scene gameplay.
         if (Object.FindFirstObjectByType<DemoPresenterHelper>() == null)
         {
             gameObject.AddComponent<DemoPresenterHelper>();
         }
     }
 
+    // Mengatur visibilitas awal bangunan Balai Desa serta menyembunyikan panel Victory.
     private void Start()
     {
         IsVictoryPanelVisible = false;
@@ -98,24 +86,20 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Mengizinkan tombol Escape menutup permainan saat status Victory sudah tercapai.
     private void Update()
     {
-        // Saat victory, ESC berfungsi keluar dari game (sesuai teks panel).
         if (victoryTriggered && Input.GetKeyDown(KeyCode.Escape))
         {
             QuitGame();
         }
     }
 
-    /// <summary>
-    /// Keluar dari game. Di Unity Editor, menghentikan Play mode.
-    /// Di build, memanggil Application.Quit().
-    /// </summary>
+    // Menghentikan permainan di Editor maupun pada aplikasi standalone.
     public void QuitGame()
     {
         Debug.Log("[GameManager] Keluar dari game.");
 
-        // Pastikan waktu normal sebelum keluar.
         Time.timeScale = 1f;
 
 #if UNITY_EDITOR
@@ -125,10 +109,7 @@ public class GameManager : MonoBehaviour
 #endif
     }
 
-    /// <summary>
-    /// Mencari referensi scene secara otomatis, termasuk GameObject yang sedang inactive
-    /// (BalaiDesa_Megah awal-awal nonaktif sehingga GameObject.Find biasa tidak menemukannya).
-    /// </summary>
+    // Mencari referensi bangunan Balai Desa (termasuk yang nonaktif) dan TrashSpawner secara otomatis.
     private void ResolveSceneReferences()
     {
         if (balaiDesaRusak == null)
@@ -147,6 +128,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Mencari GameObject berdasarkan nama di seluruh hierarki scene aktif termasuk yang nonaktif.
     private GameObject FindSceneObjectByName(string objectName)
     {
         Scene scene = gameObject.scene;
@@ -173,6 +155,7 @@ public class GameManager : MonoBehaviour
         return null;
     }
 
+    // Menelusuri child Transform secara rekursif untuk menemukan objek dengan nama target.
     private static Transform FindChildRecursive(Transform parent, string objectName)
     {
         if (parent.name == objectName)
@@ -192,11 +175,7 @@ public class GameManager : MonoBehaviour
         return null;
     }
 
-    /// <summary>
-    /// Memicu transisi menang: tukar bangunan, hentikan spawner, mainkan VFX/audio,
-    /// lalu tampilkan panel victory setelah jeda sinematik.
-    /// Dipanggil oleh ShopManager.BuyRenovasiBalaiDesa() saat pembelian berhasil.
-    /// </summary>
+    // Memicu urutan kemenangan: menukar model Balai Desa, menghentikan spawner, memutar musik/VFX, dan membuka panel Victory.
     public void TriggerVictory()
     {
         if (!allowBalaiDesaVictory)
@@ -218,32 +197,27 @@ public class GameManager : MonoBehaviour
         victoryTriggered = true;
         ResolveSceneReferences();
 
-        // Modul 14: pastikan waktu berjalan agar partikel renovasi bisa bergerak.
         Time.timeScale = 1f;
         PauseMenu.isPaused = false;
 
-        // Tutup toko jika sedang terbuka agar panel victory tidak tertutup panel toko.
         ShopManager shop = Object.FindFirstObjectByType<ShopManager>();
         if (shop != null && shop.IsShopOpen)
         {
             shop.CloseShop();
         }
 
-        // 1. Sembunyikan bangunan lama.
         if (balaiDesaRusak != null)
         {
             balaiDesaRusak.SetActive(false);
             Debug.Log("[GameManager] Balai Desa rusak disembunyikan.");
         }
 
-        // 2. Munculkan bangunan baru.
         if (balaiDesaMegah != null)
         {
             balaiDesaMegah.SetActive(true);
             Debug.Log("[GameManager] Balai Desa megah dimunculkan.");
         }
 
-        // 3. Hentikan pemunculan sampah baru.
         if (trashSpawner != null)
         {
             trashSpawner.StopSpawning();
@@ -251,7 +225,6 @@ public class GameManager : MonoBehaviour
             Debug.Log("[GameManager] Trash spawner dihentikan dan sampah sisa dibersihkan.");
         }
 
-        // 3b. Modul 17: sinkronisasi ending — air sungai Zona 2 ikut jernih 100%.
         Zona2WaterPurificationController waterPurification = Object.FindFirstObjectByType<Zona2WaterPurificationController>();
         if (waterPurification != null)
         {
@@ -259,13 +232,11 @@ public class GameManager : MonoBehaviour
             Debug.Log("[GameManager] Air sungai Zona 2 dipaksa jernih (SDG 6).");
         }
 
-        // 4. Musik kemenangan (Fase 8).
         if (AudioManager.Instance != null)
         {
             AudioManager.Instance.PlayVictoryMusic();
         }
 
-        // 5. Titik VFX renovasi: prioritaskan BalaiDesa_Megah, fallback ke Player.
         Vector3 vfxPos = transform.position + Vector3.up * 2f;
         if (balaiDesaMegah != null)
         {
@@ -280,7 +251,6 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        // 6. Toast konfirmasi renovasi.
         if (UIManager.instance != null)
         {
             UIManager.instance.ShowFeedback(
@@ -289,12 +259,12 @@ public class GameManager : MonoBehaviour
                 2.5f);
         }
 
-        // 7. Jeda sinematik 1.8 detik sebelum panel menutup layar.
         StartCoroutine(VictorySequenceRoutine(vfxPos));
 
         Debug.Log("[GameManager] VICTORY! Permainan berakhir.");
     }
 
+    // Memainkan efek visual renovasi lalu menampilkan panel Victory setelah jeda sinematik.
     private IEnumerator VictorySequenceRoutine(Vector3 vfxPos)
     {
         VFXManager.instance?.PlayRenovationVFX(vfxPos);
@@ -309,6 +279,7 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 0f;
     }
 
+    // Menampilkan panel Victory dan memperbarui ringkasan poin akhir pemain.
     private void ShowVictoryPanel()
     {
         if (victoryPanelUI == null)
@@ -326,12 +297,14 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Memperbarui teks sisa poin pada panel Victory.
     private void UpdateVictoryStats()
     {
         if (victoryStatsText != null)
             victoryStatsText.text = "Sisa poin: " + (ScoreManager.instance != null ? ScoreManager.instance.currentPoin : 0);
     }
 
+    // Membangun panel UI Victory secara runtime dengan gaya visual seragam desa.
     private GameObject BuildDefaultVictoryPanel()
     {
         Canvas canvas = VillageMenuStyle.CreateOverlayCanvas(transform, "Victory_Canvas", 200);
@@ -354,12 +327,14 @@ public class GameManager : MonoBehaviour
         return overlay;
     }
 
+    // Mengulang permainan baru dari Zona 1 beserta reset sesi dan progres cerita.
     private void RestartGame()
     {
         IsVictoryPanelVisible = false;
         GameSession.StartNewGame();
     }
 
+    // Mengembalikan pemain ke scene Menu Utama setelah mengakhiri permainan.
     private void ReturnToMainMenu()
     {
         IsVictoryPanelVisible = false;

@@ -7,13 +7,7 @@ using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
 
-/// <summary>
-/// Toko Tetua Desa (sesuai dokumen 06).
-/// Dipasang pada GameObject NPC "TetuaDesa".
-/// Membuka panel toko saat Kades di area trigger dan menekan [E].
-/// Panel UI dibuat otomatis saat runtime agar tidak perlu setup Canvas manual.
-/// Modul 13: Interaction Prompt, Toast Feedback, dan World Label 3D.
-/// </summary>
+// Mengelola interaksi Toko Tetua Desa, pembelian upgrade, serta pembuatan UI toko saat runtime.
 public class ShopManager : MonoBehaviour
 {
     [Header("Referensi UI & Player")]
@@ -23,8 +17,6 @@ public class ShopManager : MonoBehaviour
 
     [Header("Visual Upgrade")]
     public GameObject gerobakVisual;
-    public GameObject mesinKomposVisual;
-    public GameObject mesinPressVisual;
 
     [Header("Filter Penjualan Item (Per Zona)")]
     [Tooltip("Jika false, tombol item ini tidak akan muncul di toko.")]
@@ -32,19 +24,19 @@ public class ShopManager : MonoBehaviour
     public bool sellBoots = true;
     public bool sellSarungTangan = true;
     public bool sellGerobak = true;
-    public bool sellMesinKompos = true;
-    public bool sellMesinPress = true;
     public bool sellRenovasi = true;
 
     private bool isPlayerNear;
     private bool isShopOpen;
     private bool renovasiBought;
 
+    // Memeriksa apakah scene aktif adalah Zona 1 agar Sarung Tangan B3 belum dijual.
     private static bool IsLevel1Scene()
     {
         return string.Equals(SceneManager.GetActiveScene().name, "Level1_Zona1_Pinggiran", System.StringComparison.OrdinalIgnoreCase);
     }
 
+    // Menentukan apakah item toko pada indeks tertentu boleh tampil dan dibeli pada zona aktif.
     public bool IsItemAllowed(int index)
     {
         switch (index)
@@ -53,22 +45,16 @@ public class ShopManager : MonoBehaviour
             case 1: return sellBoots;
             case 2: return sellSarungTangan && !IsLevel1Scene();
             case 3: return sellGerobak;
-            case 4: return sellMesinKompos;
-            case 5: return sellMesinPress;
-            case 6: return sellRenovasi;
+            case 4: return sellRenovasi;
             default: return true;
         }
     }
 
-    /// <summary>
-    /// True saat panel toko sedang terbuka.
-    /// Dipakai PauseMenu agar tombol ESC tidak bentrok menutup toko.
-    /// </summary>
     public bool IsShopOpen => isShopOpen;
 
     private TextMeshProUGUI pointsText;
-    private readonly Button[] itemButtons = new Button[7];
-    private readonly TextMeshProUGUI[] itemLabels = new TextMeshProUGUI[7];
+    private readonly Button[] itemButtons = new Button[5];
+    private readonly TextMeshProUGUI[] itemLabels = new TextMeshProUGUI[5];
 
     private static readonly string[] ItemNames =
     {
@@ -76,13 +62,12 @@ public class ShopManager : MonoBehaviour
         "Sepatu Boots (Cepat + Kebal Lumpur)",
         "Sarung Tangan (Kebal Slow B3)",
         "Gerobak (Kapasitas 7)",
-        "Mesin Kompos (+10 Organik)",
-        "Mesin Press (+10 Anorganik)",
         "Renovasi Balai Desa"
     };
 
-    private static readonly int[] ItemPrices = { 200, 250, 300, 400, 500, 500, 1500 };
+    private static readonly int[] ItemPrices = { 200, 250, 300, 400, 1500 };
 
+    // Menyiapkan panel toko, menyinkronkan visual gerobak, dan memasang label 3D Tetua Desa.
     private void Start()
     {
         if (ResolveGerobakVisual() != null && GameSession.HasGerobak) gerobakVisual.SetActive(true);
@@ -97,13 +82,12 @@ public class ShopManager : MonoBehaviour
             shopUIPanel.SetActive(false);
         }
 
-        // Fitur 4: World Label 3D di atas Tetua Desa
         Color labelColor;
         ColorUtility.TryParseHtmlString("#1565C0", out labelColor);
-        // Modul 14: teks ringkas + tinggi 2.35 agar tidak tersenggol daun palem.
         WorldLabelBillboard.CreateLabel(transform, "TOKO TETUA [E]", labelColor, new Vector3(0f, 2.35f, 0f));
     }
 
+    // Mencari child visual gerobak pada objek pemain bila belum terhubung di Inspector.
     private GameObject ResolveGerobakVisual()
     {
         if (gerobakVisual != null)
@@ -156,6 +140,7 @@ public class ShopManager : MonoBehaviour
         return null;
     }
 
+    // Memproses tombol buka/tutup toko serta interaksi dialog Tetua Desa.
     private void Update()
     {
         if (StoryProgress.IsGameplayInputBlocked || PauseMenu.isPaused) return;
@@ -176,6 +161,7 @@ public class ShopManager : MonoBehaviour
         }
     }
 
+    // Menandai Kades berada di area toko dan menampilkan petunjuk tombol [E].
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -186,6 +172,7 @@ public class ShopManager : MonoBehaviour
         }
     }
 
+    // Menghapus status dan petunjuk interaksi toko saat Kades menjauh.
     private void OnTriggerExit(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -195,6 +182,7 @@ public class ShopManager : MonoBehaviour
         }
     }
 
+    // Membuka panel UI toko, membekukan waktu permainan, dan memunculkan kursor.
     public void OpenShop()
     {
         if (isShopOpen)
@@ -202,7 +190,6 @@ public class ShopManager : MonoBehaviour
             return;
         }
 
-        // Modul 14: jangan buka toko setelah Victory.
         if (GameManager.instance != null && GameManager.instance.IsVictory)
         {
             return;
@@ -229,9 +216,7 @@ public class ShopManager : MonoBehaviour
         RefreshShopUI();
     }
 
-    /// <summary>
-    /// Wajib dipanggil tombol Tutup/X agar permainan tidak freeze selamanya.
-    /// </summary>
+    // Menutup panel toko dan memulihkan skala waktu serta kunci kursor gameplay.
     public void CloseShop()
     {
         if (!isShopOpen)
@@ -246,8 +231,7 @@ public class ShopManager : MonoBehaviour
             shopUIPanel.SetActive(false);
         }
 
-        // Modul 14: saat Victory, biarkan GameManager yang mengatur timeScale & kursor
-        // agar animasi sinematik tidak langsung dibekukan / kursor terkunci.
+        // Menjaga animasi kemenangan tetap berjalan bila toko ditutup oleh Victory.
         if (GameManager.instance != null && GameManager.instance.IsVictory)
         {
             return;
@@ -258,6 +242,7 @@ public class ShopManager : MonoBehaviour
         Cursor.visible = false;
     }
 
+    // Membeli upgrade Kantong untuk meningkatkan kapasitas tas menjadi 3.
     public void BuyKantong()
     {
         if (playerInventory == null)
@@ -284,6 +269,7 @@ public class ShopManager : MonoBehaviour
         RefreshShopUI();
     }
 
+    // Membeli Sepatu Boots untuk menambah kecepatan gerak dan kekebalan efek lumpur.
     public void BuyBoots()
     {
         if (playerController == null)
@@ -310,6 +296,7 @@ public class ShopManager : MonoBehaviour
         RefreshShopUI();
     }
 
+    // Membeli Sarung Tangan untuk menghilangkan efek perlambatan saat membawa sampah B3.
     public void BuySarungTangan()
     {
         if (!IsItemAllowed(2))
@@ -343,6 +330,7 @@ public class ShopManager : MonoBehaviour
         RefreshShopUI();
     }
 
+    // Membeli Gerobak untuk meningkatkan kapasitas tas menjadi 7 serta menampilkan visual gerobak.
     public void BuyGerobak()
     {
         if (playerInventory == null)
@@ -376,84 +364,7 @@ public class ShopManager : MonoBehaviour
         RefreshShopUI();
     }
 
-    public void BuyMesinKompos()
-    {
-        if (!sellMesinKompos)
-        {
-            UIManager.instance?.ShowFeedback("Mesin Kompos belum tersedia di zona ini.", new Color(1f, 0.5f, 0.5f));
-            return;
-        }
-
-        if (ScoreManager.instance == null)
-        {
-            Debug.LogError("[Shop] ScoreManager tidak ditemukan.");
-            return;
-        }
-
-        if (ScoreManager.instance.hasCompostMachine)
-        {
-            UIManager.instance?.ShowFeedback("Upgrade ini sudah dimiliki.", new Color(1f, 0.95f, 0.46f));
-            Debug.Log("[Shop] Mesin Kompos sudah dimiliki.");
-            return;
-        }
-
-        if (!TryPay(500))
-        {
-            return;
-        }
-
-        ScoreManager.instance.hasCompostMachine = true;
-
-        if (mesinKomposVisual != null)
-        {
-            mesinKomposVisual.SetActive(true);
-        }
-
-        PlayUpgradeVFX(mesinKomposVisual != null ? mesinKomposVisual.transform : null);
-        UIManager.instance?.ShowFeedback("Upgrade Berhasil: Mesin Kompos!", new Color(1f, 0.84f, 0.31f));
-        Debug.Log("[Shop] Mesin Kompos dibeli. Organik bernilai 20 poin.");
-        RefreshShopUI();
-    }
-
-    public void BuyMesinPress()
-    {
-        if (!sellMesinPress)
-        {
-            UIManager.instance?.ShowFeedback("Mesin Press belum tersedia di zona ini.", new Color(1f, 0.5f, 0.5f));
-            return;
-        }
-
-        if (ScoreManager.instance == null)
-        {
-            Debug.LogError("[Shop] ScoreManager tidak ditemukan.");
-            return;
-        }
-
-        if (ScoreManager.instance.hasPressMachine)
-        {
-            UIManager.instance?.ShowFeedback("Upgrade ini sudah dimiliki.", new Color(1f, 0.95f, 0.46f));
-            Debug.Log("[Shop] Mesin Press sudah dimiliki.");
-            return;
-        }
-
-        if (!TryPay(500))
-        {
-            return;
-        }
-
-        ScoreManager.instance.hasPressMachine = true;
-
-        if (mesinPressVisual != null)
-        {
-            mesinPressVisual.SetActive(true);
-        }
-
-        PlayUpgradeVFX(mesinPressVisual != null ? mesinPressVisual.transform : null);
-        UIManager.instance?.ShowFeedback("Upgrade Berhasil: Mesin Press!", new Color(1f, 0.84f, 0.31f));
-        Debug.Log("[Shop] Mesin Press dibeli. Anorganik bernilai 20 poin.");
-        RefreshShopUI();
-    }
-
+    // Membeli Renovasi Balai Desa untuk memicu selebrasi kemenangan permainan.
     public void BuyRenovasiBalaiDesa()
     {
         if (!sellRenovasi)
@@ -490,10 +401,7 @@ public class ShopManager : MonoBehaviour
         RefreshShopUI();
     }
 
-    /// <summary>
-    /// Efek kilauan saat upgrade berhasil (Fase 10).
-    /// Jika anchor kosong, efek muncul di posisi Tetua.
-    /// </summary>
+    // Memainkan efek kilauan partikel di posisi objek target atau Tetua Desa.
     private void PlayUpgradeVFX(Transform anchor)
     {
         if (VFXManager.instance == null)
@@ -505,6 +413,7 @@ public class ShopManager : MonoBehaviour
         VFXManager.instance.PlayUpgradeVFX(position + Vector3.up * 1.2f);
     }
 
+    // Memvalidasi dan memotong saldo poin pemain untuk pembelian item toko.
     private bool TryPay(int price)
     {
         if (ScoreManager.instance == null)
@@ -531,6 +440,7 @@ public class ShopManager : MonoBehaviour
         return true;
     }
 
+    // Memperbarui saldo poin dan status tombol terbeli/terjangkau pada panel toko.
     private void RefreshShopUI()
     {
         if (pointsText != null && ScoreManager.instance != null)
@@ -538,18 +448,14 @@ public class ShopManager : MonoBehaviour
             pointsText.text = "Saldo: " + ScoreManager.instance.currentPoin + " poin";
         }
 
-        bool compostBought = ScoreManager.instance != null && ScoreManager.instance.hasCompostMachine;
-        bool pressBought = ScoreManager.instance != null && ScoreManager.instance.hasPressMachine;
-
         SetItemState(0, playerInventory != null && playerInventory.maxCapacity >= 3);
         SetItemState(1, playerController != null && playerController.moveSpeed >= 7.5f);
         SetItemState(2, playerInventory != null && playerInventory.hasThickGloves);
         SetItemState(3, playerInventory != null && playerInventory.maxCapacity >= 7);
-        SetItemState(4, compostBought);
-        SetItemState(5, pressBought);
-        SetItemState(6, renovasiBought);
+        SetItemState(4, renovasiBought);
     }
 
+    // Mengatur teks label dan status interaksi satu baris tombol upgrade toko.
     private void SetItemState(int index, bool soldOut)
     {
         if (index < 0 || index >= itemButtons.Length)
@@ -571,23 +477,23 @@ public class ShopManager : MonoBehaviour
         }
     }
 
+    // Membangun panel UI Toko Tetua Desa secara runtime sesuai item yang diizinkan di zona.
     private void BuildShopUI()
     {
         Canvas canvas = VillageMenuStyle.CreateOverlayCanvas(transform, "Shop_Canvas", 70);
         shopUIPanel = VillageMenuStyle.CreateFullScreenOverlay(canvas.transform, "ShopPanel", VillageMenuStyle.BackdropColor);
-        UnityAction[] actions = { BuyKantong, BuyBoots, BuySarungTangan, BuyGerobak, BuyMesinKompos, BuyMesinPress, BuyRenovasiBalaiDesa };
+        UnityAction[] actions = { BuyKantong, BuyBoots, BuySarungTangan, BuyGerobak, BuyRenovasiBalaiDesa };
         int count = 0;
         for (int i = 0; i < actions.Length; i++) if (IsItemAllowed(i)) count++;
-        // Canvas reference: 1920×1080. At 720p the footer still has 16 screen pixels above it
-        // and over 18 between its bottom edge and the inner frame.
+
         const float cardWidth = 760f, padding = 38f, titleHeight = 48f, titleGap = 6f;
         const float saldoHeight = 34f, listGap = 14f, rowHeight = 46f, rowGap = 8f;
         const float footerGap = 24f, closeHeight = 44f, offerWidth = 184f, offerInset = 14f;
         const float contentWidth = cardWidth - 2f * padding;
         const float saldoTop = padding + titleHeight + titleGap;
         const float listTop = saldoTop + saldoHeight + listGap;
-        float effectiveRowHeight = count <= 3 ? 50f : rowHeight;
-        float effectiveRowGap = count <= 3 ? 10f : rowGap;
+        float effectiveRowHeight = count <= 4 ? 50f : rowHeight;
+        float effectiveRowGap = count <= 4 ? 10f : rowGap;
         float listHeight = count * effectiveRowHeight + Mathf.Max(0, count - 1) * effectiveRowGap;
         float cardHeight = listTop + listHeight + footerGap + closeHeight + padding;
         Transform card = VillageMenuStyle.CreateFramedCard(shopUIPanel.transform, "ShopCard", new Vector2(cardWidth, cardHeight), true).transform;

@@ -1,12 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Kamera third-person sederhana: mengikuti Kades dan dapat diputar 360 derajat
-/// menggunakan mouse. Dipasang pada Main Camera.
-/// (Menggantikan Cinemachine FreeLook karena paket tersebut belum ada di proyek,
-/// dengan perilaku yang sama sesuai GDD: follow + orbit 360 derajat.)
-/// Modul 17: ditambahkan Camera Collision (SphereCast anti-tembus) yang mulus.
-/// </summary>
+// Mengatur kamera third-person agar mengikuti Kades, berputar 360 derajat, dan menghindari tabrakan objek.
 public class ThirdPersonCamera : MonoBehaviour
 {
     [Header("Target")]
@@ -21,14 +15,14 @@ public class ThirdPersonCamera : MonoBehaviour
     public float maxPitch = 60f;
     public float followSmoothTime = 0.05f;
 
-    [Header("Camera Collision (Modul 17)")]
+    [Header("Camera Collision")]
     [SerializeField] private bool enableCameraCollision = true;
     [SerializeField] private float collisionRadius = 0.28f;
     [SerializeField] private float collisionBuffer = 0.18f;
     [SerializeField] private float minCollisionDistance = 0.85f;
-    [SerializeField] private float collisionInSpeed = 18f;   // cepat menarik masuk agar tidak sempat tembus
-    [SerializeField] private float collisionOutSpeed = 6f;   // lembut mundur kembali saat pandangan bebas
-    [Tooltip("Layer 2 (Ignore Raycast) dikecualikan agar kamera tidak memantul ke dinding tak terlihat.")]
+    [SerializeField] private float collisionInSpeed = 18f;
+    [SerializeField] private float collisionOutSpeed = 6f;
+    [Tooltip("Layer Ignore Raycast dikecualikan agar kamera tidak memantul ke pembatas tak terlihat.")]
     [SerializeField] private LayerMask collisionMask = ~(1 << 2);
 
     private float yaw;
@@ -37,6 +31,7 @@ public class ThirdPersonCamera : MonoBehaviour
     private float currentCollisionDistance;
     private readonly RaycastHit[] hitBuffer = new RaycastHit[16];
 
+    // Mencari target pemain serta mengunci kursor saat gameplay dimulai.
     private void Start()
     {
         if (target == null)
@@ -51,7 +46,6 @@ public class ThirdPersonCamera : MonoBehaviour
         yaw = transform.eulerAngles.y;
         currentCollisionDistance = distance;
 
-        // Kunci kursor saat bermain agar mouse bisa memutar kamera.
         if (!StoryProgress.IsGameplayInputBlocked && Time.timeScale > 0f)
         {
             Cursor.lockState = CursorLockMode.Locked;
@@ -59,6 +53,7 @@ public class ThirdPersonCamera : MonoBehaviour
         }
     }
 
+    // Mengikuti posisi pemain, memproses rotasi orbit kamera, dan menerapkan penghindaran halangan.
     private void LateUpdate()
     {
         if (target == null)
@@ -66,23 +61,19 @@ public class ThirdPersonCamera : MonoBehaviour
             return;
         }
 
-        // Jangan putar kamera saat game dijeda (menu pause/toko).
         if (PauseMenu.isPaused || Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked)
         {
             return;
         }
 
-        // Rotasi orbit 360 derajat mengikuti pergerakan mouse.
         yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
         pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
-        // Pivot berada di sekitar bahu karakter.
         Vector3 pivot = target.position + targetOffset;
         Quaternion orbitRotation = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 desiredPosition = pivot + orbitRotation * new Vector3(0f, 0f, -distance);
 
-        // Posisi kamera mengikuti target dengan sedikit smoothing.
         Vector3 smoothedPosition = Vector3.SmoothDamp(transform.position, desiredPosition, ref currentVelocity, followSmoothTime);
 
         if (enableCameraCollision)
@@ -90,17 +81,14 @@ public class ThirdPersonCamera : MonoBehaviour
             smoothedPosition = ResolveCameraCollision(pivot, smoothedPosition);
         }
 
-        // Pengaman tambahan: jangan sampai kamera menyelusup ke bawah permukaan tanah.
+        // Menjaga kamera tidak menembus ke bawah permukaan tanah.
         smoothedPosition.y = Mathf.Max(smoothedPosition.y, pivot.y - 0.6f);
 
         transform.position = smoothedPosition;
         transform.rotation = Quaternion.LookRotation(pivot - transform.position);
     }
 
-    /// <summary>
-    /// Menarik kamera ke depan jika ada objek fisik terlihat di antara pivot dan posisi kamera.
-    /// Mengabaikan collider Player, layer Ignore Raycast, trigger, dan blocker tak terlihat.
-    /// </summary>
+    // Menarik posisi kamera mendekat jika terhalang objek fisik antara pivot dan kamera.
     private Vector3 ResolveCameraCollision(Vector3 pivot, Vector3 desiredPosition)
     {
         Vector3 toCamera = desiredPosition - pivot;
@@ -139,7 +127,6 @@ public class ThirdPersonCamera : MonoBehaviour
 
         allowedDistance = Mathf.Max(minCollisionDistance, allowedDistance);
 
-        // Tarik masuk cepat, mundur lembut.
         float speed = allowedDistance < currentCollisionDistance ? collisionInSpeed : collisionOutSpeed;
         currentCollisionDistance = Mathf.MoveTowards(currentCollisionDistance, allowedDistance, speed * Time.deltaTime);
         currentCollisionDistance = Mathf.Clamp(currentCollisionDistance, minCollisionDistance, desiredDistance);
@@ -147,24 +134,23 @@ public class ThirdPersonCamera : MonoBehaviour
         return pivot + direction * currentCollisionDistance;
     }
 
+    // Mengecualikan collider pembatas tak terlihat, collider pemain, dan objek tanpa renderer aktif.
     private bool IsCollisionIgnored(Collider collider)
     {
-        // Dinding/blocker tak terlihat (RiverWaterBlockers) ada di layer Ignore Raycast.
         if (collider.gameObject.layer == 2)
         {
             return true;
         }
 
-        // Abaikan seluruh collider Player (termasuk child seperti Gerobak).
         if (target != null && collider.transform.IsChildOf(target))
         {
             return true;
         }
 
-        // Abaikan collider tanpa MeshRenderer aktif di dirinya/parent-nya.
         return !HasVisibleRenderer(collider.gameObject);
     }
 
+    // Memeriksa apakah objek atau induk terdekatnya memiliki Renderer yang aktif.
     private static bool HasVisibleRenderer(GameObject obj)
     {
         Renderer renderer = obj.GetComponent<Renderer>();

@@ -4,12 +4,7 @@ using Input = VillageEditorInput;
 #endif
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Interaksi tong sampah (sesuai dokumen 04).
-/// Dipasang pada ketiga tong: Hijau (Organik), Kuning (Anorganik), Merah (B3).
-/// Pemain membuang sampah paling atas dari tas saat menekan [E] di dekat tong.
-/// Modul 13: Interaction Prompt, Toast Feedback, dan World Label 3D.
-/// </summary>
+// Mengatur validasi pembuangan sampah, penambahan poin, dan progres kebersihan sungai Zona 2.
 public class TrashBin : MonoBehaviour
 {
     [Header("Jenis Tong")]
@@ -19,9 +14,9 @@ public class TrashBin : MonoBehaviour
     private bool isPlayerInRange = false;
     private TrashInventory playerInventory;
 
+    // Memasang label 3D di atas tong sampah apabila belum terpasang pada hierarki tong.
     private void Start()
     {
-        // Fitur 4: World-Space 3D Billboard Label
         string labelText = "";
         Color labelColor = Color.gray;
 
@@ -43,11 +38,11 @@ public class TrashBin : MonoBehaviour
 
         if (!string.IsNullOrEmpty(labelText) && GetComponentInChildren<WorldLabelBillboard>(true) == null)
         {
-            // Modul 14 & Fase 22: tinggi label di atas tutup kubah (~1.10m) dan di bawah atap kanopi TPS.
             WorldLabelBillboard.CreateLabel(transform, labelText, labelColor, new Vector3(0f, 1.65f, 0f));
         }
     }
 
+    // Menandai pemain berada di jangkauan tong dan menampilkan prompt tombol [E].
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -61,6 +56,7 @@ public class TrashBin : MonoBehaviour
         }
     }
 
+    // Menghapus referensi tas dan petunjuk interaksi saat pemain meninggalkan area tong.
     private void OnTriggerExit(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -72,6 +68,7 @@ public class TrashBin : MonoBehaviour
         }
     }
 
+    // Memproses pembuangan sampah paling depan dari tas ke tong saat tombol [E] ditekan.
     private void Update()
     {
         if (Time.timeScale == 0f || StoryProgress.IsGameplayInputBlocked) return;
@@ -86,7 +83,6 @@ public class TrashBin : MonoBehaviour
             return;
         }
 
-        // Cek tas kosong sebelum RemoveTopTrash
         if (playerInventory.carriedTrash.Count == 0)
         {
             UIManager.instance?.ShowFeedback("Tas masih kosong! Pungut sampah dulu.", new Color(0.9f, 0.9f, 0.4f));
@@ -109,10 +105,6 @@ public class TrashBin : MonoBehaviour
 
         if (thrownTrash == acceptedTrashTag)
         {
-            bool bonusMesin = (thrownTrash == "Organik" && ScoreManager.instance.hasCompostMachine)
-                || (thrownTrash == "Anorganik" && ScoreManager.instance.hasPressMachine);
-            int earnedPoints = bonusMesin ? 20 : 10;
-
             ScoreManager.instance.AddScore(thrownTrash);
 
             if (AudioManager.Instance != null)
@@ -138,16 +130,10 @@ public class TrashBin : MonoBehaviour
                 zona2Total = Zona2WaterPurificationController.RegisterTrashDisposed(1, out riverMilestoneTriggered);
             }
 
-            // Toast feedback: pilah benar (jangan timpa toast milestone sungai 50%/100%)
             if (UIManager.instance != null && !riverMilestoneTriggered)
             {
-                string msg = "+" + earnedPoints + " Poin! Pilah " + acceptedTrashTag + " Benar!";
+                string msg = "+10 Poin! Pilah " + acceptedTrashTag + " Benar!";
                 Color feedColor = new Color(0.4f, 0.73f, 0.42f);
-                if (bonusMesin)
-                {
-                    msg += " (Bonus Mesin)";
-                    feedColor = new Color(1f, 0.84f, 0.31f);
-                }
 
                 if (isZona2 && zona2Total < zona2Target)
                 {
@@ -173,7 +159,6 @@ public class TrashBin : MonoBehaviour
                 VFXManager.instance.PlayWrongVFX(transform.position + Vector3.up * 2f);
             }
 
-            // Toast feedback: pilah salah
             UIManager.instance?.ShowFeedback("-5 Poin! Salah Tong! (" + thrownTrash + " bukan " + acceptedTrashTag + ")", new Color(1f, 0.32f, 0.32f));
 
             Debug.Log("Buang sampah " + thrownTrash + " ke tong " + acceptedTrashTag + " (salah).");

@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Modul 18A (BUG-10): memberi tahu pemain saat menabrak batas peta atau tepi sungai.
-/// Dipasang pada child trigger tipis di dalam area playable (Layer 2 / Ignore Raycast),
-/// sehingga tidak pernah mengganggu collision ThirdPersonCamera.
-/// </summary>
+// Menampilkan pesan peringatan saat pemain menyentuh batas wilayah desa atau tepi sungai.
 [RequireComponent(typeof(Collider))]
 public class BoundaryFeedbackTrigger : MonoBehaviour
 {
@@ -18,6 +14,7 @@ public class BoundaryFeedbackTrigger : MonoBehaviour
 
     private static readonly Color WarningColor = new Color(0.85f, 0.62f, 0.12f, 1f);
 
+    // Memastikan collider trigger aktif otomatis saat komponen dipasang.
     private void Reset()
     {
         Collider col = GetComponent<Collider>();
@@ -27,16 +24,19 @@ public class BoundaryFeedbackTrigger : MonoBehaviour
         }
     }
 
+    // Mengirim notifikasi batas wilayah ketika pemain memasuki area trigger.
     private void OnTriggerEnter(Collider other)
     {
         TryNotify(other);
     }
 
+    // Mengirim ulang notifikasi batas wilayah secara berkala selama pemain berada di tepi batas.
     private void OnTriggerStay(Collider other)
     {
         TryNotify(other);
     }
 
+    // Memvalidasi objek pemain dan cooldown sebelum menampilkan toast peringatan.
     private void TryNotify(Collider other)
     {
         if (other == null)

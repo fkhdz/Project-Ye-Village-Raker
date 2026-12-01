@@ -233,18 +233,10 @@ public static class Level1TPSBuilder
         if (shop == null)
         {
             Debug.LogWarning("[Level1TPS] ShopManager belum ada di scene. " +
-                             "Referensi visual mesin akan dihubungkan saat Build TPS Station dijalankan " +
+                             "Referensi akan dihubungkan saat Build TPS Station dijalankan " +
                              "setelah Tetua Desa dipasang.");
             return;
         }
-
-        // Hubungkan visual mesin ke ShopManager
-        SerializedObject serialized = new SerializedObject(shop);
-
-        SetObjectReference(serialized, "mesinKomposVisual", mesinKompos);
-        SetObjectReference(serialized, "mesinPressVisual", mesinPress);
-
-        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>
@@ -293,19 +285,7 @@ public static class Level1TPSBuilder
             SetObjectReference(serialized, "playerInventory", inv);
         }
 
-        // Hubungkan visual mesin yang ada di scene
-        GameObject mesinKompos = FindByName("Machine_Compost");
-        GameObject mesinPress = FindByName("Machine_Press");
-        if (mesinKompos != null) SetObjectReference(serialized, "mesinKomposVisual", mesinKompos);
-        if (mesinPress != null) SetObjectReference(serialized, "mesinPressVisual", mesinPress);
-
-        // Filter Toko Level 1 (Zona 1): Mesin dan Renovasi dinonaktifkan
-        SerializedProperty pKompos = serialized.FindProperty("sellMesinKompos");
-        if (pKompos != null) pKompos.boolValue = false;
-
-        SerializedProperty pPress = serialized.FindProperty("sellMesinPress");
-        if (pPress != null) pPress.boolValue = false;
-
+        // Filter Toko Level 1 (Zona 1): Renovasi dinonaktifkan
         SerializedProperty pRenovasi = serialized.FindProperty("sellRenovasi");
         if (pRenovasi != null) pRenovasi.boolValue = false;
 

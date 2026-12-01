@@ -468,8 +468,6 @@ public static class Phase22FinishingTool
                     SetBool(so, "sellBoots", true);
                     SetBool(so, "sellSarungTangan", false);
                     SetBool(so, "sellGerobak", true);
-                    SetBool(so, "sellMesinKompos", false);
-                    SetBool(so, "sellMesinPress", false);
                     SetBool(so, "sellRenovasi", false);
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }

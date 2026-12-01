@@ -472,14 +472,10 @@ public static class Phase19CFixTool
                 shop.playerController = kades != null ? kades.GetComponent<PlayerController>() : null;
                 shop.playerInventory = kades != null ? kades.GetComponent<TrashInventory>() : null;
                 shop.gerobakVisual = kades != null ? FindDescendant(kades.transform, "GerobakVisual")?.gameObject : null;
-                shop.mesinKomposVisual = mesinKompos;
-                shop.mesinPressVisual = mesinPress;
                 shop.sellKantong = true;
                 shop.sellBoots = true;
                 shop.sellSarungTangan = true;
                 shop.sellGerobak = true;
-                shop.sellMesinKompos = true;
-                shop.sellMesinPress = true;
                 shop.sellRenovasi = true;
                 EditorUtility.SetDirty(shop);
             }

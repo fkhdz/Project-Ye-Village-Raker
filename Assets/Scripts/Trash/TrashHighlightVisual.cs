@@ -1,14 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Modul 17: Highlight sampah halus dua tingkat agar mudah ditemukan di Zona 2
-/// tanpa terlihat neon/kaku.
-/// Tier 1: cincin tanah tipis selalu aktif (alpha rendah + denyut pelan).
-/// Tier 2: saat Kades dalam focusRadius, cincin menguat, berputar lambat,
-///         dan mesh sampah mendapat pendaran lembut lewat MaterialPropertyBlock.
-/// Dipasang otomatis ke seluruh prefab sampah oleh Editor Tool Modul 17.
-/// </summary>
+// Mengatur highlight cincin tanah dan pendaran fokus objek sampah saat Kades mendekat.
 public class TrashHighlightVisual : MonoBehaviour
 {
     [Header("Jarak Fokus")]
@@ -53,10 +46,11 @@ public class TrashHighlightVisual : MonoBehaviour
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
-    // Modul 18A (BUG-06): batas aman agar highlight tidak pernah memicu Bloom meledak.
+    // Batas ukuran dunia cincin highlight agar tidak terlalu besar atau memicu bloom berlebih.
     private const float RingMinWorldSize = 0.65f;
     private const float RingMaxWorldSize = 0.9f;
 
+    // Mengumpulkan renderer mesh sampah serta cincin highlight untuk dianimasikan via PropertyBlock.
     private void Awake()
     {
         sqrFocusRadius = focusRadius * focusRadius;
@@ -115,6 +109,7 @@ public class TrashHighlightVisual : MonoBehaviour
         }
     }
 
+    // Menemukan posisi pemain dan menyetel kondisi highlight awal menjadi idle.
     private void Start()
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
@@ -136,6 +131,7 @@ public class TrashHighlightVisual : MonoBehaviour
         lastFocusedState = false;
     }
 
+    // Mengecek jarak pemain setiap frame dan memperbarui animasi cincin serta emisi mesh.
     private void Update()
     {
         if (highlightRing == null && visualRenderers.Length == 0)
@@ -159,6 +155,7 @@ public class TrashHighlightVisual : MonoBehaviour
         }
     }
 
+    // Menganimasikan skala, rotasi, dan transparansi cincin highlight sesuai status fokus.
     private void AnimateRing(bool focused)
     {
         if (highlightRing == null)
@@ -180,10 +177,7 @@ public class TrashHighlightVisual : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Modul 18A (BUG-06): jaga skala cincin di tanah tetap wajar (0.65m..0.9m)
-    /// meskipun prefab punya localScale/induk yang ekstrem.
-    /// </summary>
+    // Menjaga ukuran dunia cincin highlight tetap proporsional terhadap skala induk prefab.
     private void SetRingScale(Vector3 desiredLocal)
     {
         if (highlightRing == null)
@@ -235,6 +229,7 @@ public class TrashHighlightVisual : MonoBehaviour
         return c;
     }
 
+    // Mengubah opasitas warna cincin highlight melalui MaterialPropertyBlock.
     private void ApplyRingColor(float alpha)
     {
         if (ringRenderer == null)
@@ -251,6 +246,7 @@ public class TrashHighlightVisual : MonoBehaviour
         ringRenderer.SetPropertyBlock(ringBlock);
     }
 
+    // Menerapkan pendaran warna kategori lembut pada mesh sampah saat berada dalam radius fokus.
     private void ApplyEmission(bool focused)
     {
         Color emission = focused ? ClampLdr(categoryColor * emissionIntensity) : Color.black;
@@ -266,8 +262,6 @@ public class TrashHighlightVisual : MonoBehaviour
             renderer.GetPropertyBlock(visualBlocks[i]);
             visualBlocks[i].SetColor(EmissionColorId, emission);
 
-            // Fallback tint: sebagian material lama tidak mempertahankan keyword _EMISSION,
-            // jadi base color digeser tipis ke warna kategori agar fokus tetap terlihat.
             Color tint = focused
                 ? ClampLdr(Color.Lerp(visualBaseColors[i], categoryColor, emissionIntensity))
                 : ClampLdr(visualBaseColors[i]);
@@ -277,6 +271,7 @@ public class TrashHighlightVisual : MonoBehaviour
         }
     }
 
+    // Menentukan warna highlight berdasarkan kategori atau tag objek sampah.
     private Color ResolveCategoryColor()
     {
         TrashItem item = GetComponent<TrashItem>();

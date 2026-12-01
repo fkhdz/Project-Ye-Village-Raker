@@ -1,34 +1,30 @@
-using System;
 #if UNITY_EDITOR
 using Input = VillageEditorInput;
 #endif
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Modul 14: Demo Presenter Mode untuk pengujian cepat dan presentasi kelas.
-/// F7 = +3 langkah purifikasi air Zona 2 (Modul 17).
-/// F8 = spawn 3 sampah uji, F9 = +500 poin, F10 = teleport ke Balai Desa.
-/// Shift + F10 = langsung TriggerVictory().
-/// </summary>
+// Menyediakan pintasan tombol fungsi (F7-F10) untuk keperluan demo dan presentasi gameplay.
 public class DemoPresenterHelper : MonoBehaviour
 {
     public bool enableDemoShortcuts = true;
 
+    // Memasang listener pemuatan scene agar helper demo selalu tersedia di gameplay.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
-        // Pastikan helper tetap ada setelah scene di-reload (Main Lagi / Menu Utama).
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
         EnsureInstanceExists();
     }
 
+    // Memastikan objek DemoPresenterHelper ada setiap kali scene baru dimuat.
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         EnsureInstanceExists();
     }
 
+    // Membuat instance DemoPresenterHelper baru bila belum tersedia di scene.
     private static void EnsureInstanceExists()
     {
         if (UnityEngine.Object.FindFirstObjectByType<DemoPresenterHelper>() != null)
@@ -40,6 +36,7 @@ public class DemoPresenterHelper : MonoBehaviour
         helperObj.AddComponent<DemoPresenterHelper>();
     }
 
+    // Membaca pintasan demo F7, F8, F9, dan F10 saat gameplay tidak terblokir.
     private void Update()
     {
         if (!enableDemoShortcuts)
@@ -47,13 +44,11 @@ public class DemoPresenterHelper : MonoBehaviour
             return;
         }
 
-        // Dialog, tutorial, toko, pause, dan victory semuanya memblokir shortcut demo.
         if (StoryProgress.IsGameplayInputBlocked || Time.timeScale <= 0f)
         {
             return;
         }
 
-        // Hanya aktif di scene gameplay, bukan saat pause atau setelah victory.
         if (ScoreManager.instance == null)
         {
             return;
@@ -90,6 +85,7 @@ public class DemoPresenterHelper : MonoBehaviour
         }
     }
 
+    // Menambahkan 3 langkah progres kejernihan air sungai Zona 2 untuk uji cepat.
     private void AddDemoWaterCleanStep()
     {
         Zona2WaterPurificationController water = UnityEngine.Object.FindFirstObjectByType<Zona2WaterPurificationController>();
@@ -112,6 +108,7 @@ public class DemoPresenterHelper : MonoBehaviour
         }
     }
 
+    // Memunculkan 3 sampah secara acak di zona aktif melalui TrashSpawner.
     private void SpawnDemoTrash()
     {
         TrashSpawner spawner = UnityEngine.Object.FindFirstObjectByType<TrashSpawner>();
@@ -135,6 +132,7 @@ public class DemoPresenterHelper : MonoBehaviour
         }
     }
 
+    // Menambahkan 500 poin ke saldo pemain untuk pengujian cepat.
     private void AddDemoPoints()
     {
         ScoreManager.instance.currentPoin += 500;
@@ -148,6 +146,7 @@ public class DemoPresenterHelper : MonoBehaviour
             HexColor("#FFD54F"));
     }
 
+    // Memindahkan pemain ke Balai Desa atau langsung memicu Victory bila Shift+F10 ditekan.
     private void HandleTeleportOrVictory()
     {
         bool allowBalaiDesa = GameManager.instance != null && GameManager.instance.allowBalaiDesaVictory;
@@ -176,6 +175,7 @@ public class DemoPresenterHelper : MonoBehaviour
         TeleportToBalaiDesa();
     }
 
+    // Memindahkan posisi Kades ke depan area Balai Desa di Zona 3.
     private void TeleportToBalaiDesa()
     {
         Transform player = GetPlayerTransform();
@@ -223,6 +223,7 @@ public class DemoPresenterHelper : MonoBehaviour
         ShowToast("[DEMO] Pindah ke Zona Balai Desa", Color.white);
     }
 
+    // Mencari Transform bangunan Balai Desa yang aktif pada scene.
     private static Transform FindBalaiDesaTransform()
     {
         GameManager gm = GameManager.instance;
@@ -248,6 +249,7 @@ public class DemoPresenterHelper : MonoBehaviour
         return fallback != null ? fallback.transform : null;
     }
 
+    // Mengambil Transform objek pemain aktif.
     private static Transform GetPlayerTransform()
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
@@ -260,6 +262,7 @@ public class DemoPresenterHelper : MonoBehaviour
         return controller != null ? controller.transform : null;
     }
 
+    // Menampilkan toast singkat pada HUD saat pintasan demo dijalankan.
     private static void ShowToast(string message, Color color)
     {
         if (UIManager.instance != null)
@@ -268,6 +271,7 @@ public class DemoPresenterHelper : MonoBehaviour
         }
     }
 
+    // Mengonversi string kode warna hex menjadi Color Unity.
     private static Color HexColor(string hex)
     {
         Color color;

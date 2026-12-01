@@ -3,10 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Menu utama (sesuai dokumen 09 & upgrade visual Modul 19C dengan TextMeshPro Alegreya-Bold SDF).
-/// Dipasang pada Canvas scene MainMenu (build index 0).
-/// </summary>
+// Mengatur Menu Utama beserta panel petunjuk bermain untuk ketiga zona desa.
 public class MainMenu : MonoBehaviour
 {
     [Header("Panel Petunjuk")]
@@ -16,6 +13,7 @@ public class MainMenu : MonoBehaviour
     [Tooltip("Nama scene gameplay yang dimuat saat tombol MULAI BERMAIN ditekan.")]
     public string gameplaySceneName = "Level1_Zona1_Pinggiran";
 
+    // Mengembalikan kursor bebas dan membangun antarmuka Menu Utama saat scene dibuka.
     private void Start()
     {
         Time.timeScale = 1f;
@@ -34,6 +32,7 @@ public class MainMenu : MonoBehaviour
         }
     }
 
+    // Memulai permainan baru dari scene Zona 1 dengan mereset sesi sebelumnya.
     public void PlayGame()
     {
         Time.timeScale = 1f;
@@ -53,6 +52,7 @@ public class MainMenu : MonoBehaviour
         GameSession.StartNewGame(targetScene);
     }
 
+    // Menentukan nama scene gameplay pertama yang valid dari Inspector atau Build Settings.
     private string ResolveGameplaySceneName()
     {
         if (!string.IsNullOrEmpty(gameplaySceneName) &&
@@ -89,6 +89,7 @@ public class MainMenu : MonoBehaviour
         return null;
     }
 
+    // Membuka panel petunjuk cara bermain di bagian depan layar.
     public void OpenTutorial()
     {
         if (tutorialPanel != null)
@@ -98,6 +99,7 @@ public class MainMenu : MonoBehaviour
         }
     }
 
+    // Menutup panel petunjuk cara bermain.
     public void CloseTutorial()
     {
         if (tutorialPanel != null)
@@ -110,6 +112,7 @@ public class MainMenu : MonoBehaviour
 
     public void HideTutorial() => CloseTutorial();
 
+    // Menutup aplikasi permainan di build atau menghentikan Play Mode di Editor.
     public void QuitGame()
     {
         Debug.Log("Game Keluar");
@@ -121,6 +124,7 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
+    // Membangun kartu Menu Utama dan tombol navigasi secara runtime.
     private void BuildMenuUI()
     {
         VillageMenuStyle.EnsureEventSystem();
@@ -168,6 +172,7 @@ public class MainMenu : MonoBehaviour
         tutorialPanel = BuildTutorialPanel();
     }
 
+    // Membangun panel ringkasan kontrol dan panduan misi di tiga zona desa.
     private GameObject BuildTutorialPanel()
     {
         GameObject panel = VillageMenuStyle.CreateFullScreenOverlay(transform, "TutorialPanel", VillageMenuStyle.BackdropColor);
