@@ -1,0 +1,309 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// Utilitas styling UI bersama untuk MainMenu dan PauseMenu (Modul 19C).
+/// Memakai font Alegreya-Bold SDF dan palet gelap-zamrud + aksen emas agar selaras dengan SP_Bubble.
+/// </summary>
+public static class VillageMenuStyle
+{
+    public const string FontResourcePath = "Dialogue/Alegreya-Bold SDF";
+
+    public static readonly Color BackdropColor = HexColor("#08131A", 0.84f);
+    public static readonly Color FullBackgroundColor = HexColor("#0A1612", 1f);
+    public static readonly Color CardColor = HexColor("#0F2027", 0.96f);
+    public static readonly Color InnerCardColor = HexColor("#10241D", 0.96f);
+    public static readonly Color BadgeBgColor = HexColor("#153028", 0.95f);
+    public static readonly Color GoldAccent = HexColor("#D4AF37", 1f);
+    public static readonly Color TitleGold = HexColor("#F4D36A", 1f);
+    public static readonly Color CreamText = HexColor("#D8E6DF", 1f);
+    public static readonly Color MutedCreamText = HexColor("#B2C8BD", 1f);
+    public static readonly Color TextOutlineColor = new Color(0.03f, 0.06f, 0.08f, 1f);
+
+    public static readonly Color PrimaryBtnBase = HexColor("#1F6B43", 1f);
+    public static readonly Color PrimaryBtnHover = HexColor("#2A8A58", 1f);
+    public static readonly Color PrimaryBtnPress = HexColor("#154C30", 1f);
+
+    public static readonly Color SecondaryBtnBase = HexColor("#18353B", 1f);
+    public static readonly Color SecondaryBtnHover = HexColor("#234C54", 1f);
+    public static readonly Color SecondaryBtnPress = HexColor("#11262B", 1f);
+
+    public static readonly Color DangerBtnBase = HexColor("#5C2424", 1f);
+    public static readonly Color DangerBtnHover = HexColor("#7A3232", 1f);
+    public static readonly Color DangerBtnPress = HexColor("#431919", 1f);
+
+    public enum ButtonVariant
+    {
+        Primary,
+        Secondary,
+        Danger
+    }
+
+    public static void EnsureEventSystem()
+    {
+        if (Object.FindFirstObjectByType<EventSystem>() == null)
+        {
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        }
+    }
+
+    public static TMP_FontAsset LoadMenuFont()
+    {
+        TMP_FontAsset font = Resources.Load<TMP_FontAsset>(FontResourcePath);
+        return font != null ? font : TMP_Settings.defaultFontAsset;
+    }
+
+    public static Canvas CreateOverlayCanvas(Transform owner, string name, int order)
+    {
+        EnsureEventSystem();
+        var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        go.transform.SetParent(owner, false);
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = order;
+        var scaler = go.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        return canvas;
+    }
+
+    public static GameObject CreateFullScreenOverlay(Transform parent, string name, Color color)
+    {
+        GameObject panel = new GameObject(name, typeof(RectTransform), typeof(Image));
+        panel.transform.SetParent(parent, false);
+
+        RectTransform rect = panel.GetComponent<RectTransform>();
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        Image img = panel.GetComponent<Image>();
+        img.color = color;
+        img.raycastTarget = true;
+        return panel;
+    }
+
+    public static GameObject CreateFramedCard(Transform parent, string name, Vector2 sizeDelta, bool useEmeraldTint = false)
+    {
+        GameObject outer = new GameObject(name + "_OuterFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
+        outer.transform.SetParent(parent, false);
+
+        RectTransform outerRect = outer.GetComponent<RectTransform>();
+        outerRect.anchorMin = new Vector2(0.5f, 0.5f);
+        outerRect.anchorMax = new Vector2(0.5f, 0.5f);
+        outerRect.pivot = new Vector2(0.5f, 0.5f);
+        outerRect.anchoredPosition = Vector2.zero;
+        outerRect.sizeDelta = sizeDelta;
+
+        Image outerImg = outer.GetComponent<Image>();
+        outerImg.color = useEmeraldTint ? InnerCardColor : CardColor;
+        outerImg.raycastTarget = true;
+
+        Outline goldBorder = outer.GetComponent<Outline>();
+        goldBorder.effectColor = GoldAccent;
+        goldBorder.effectDistance = new Vector2(2.5f, -2.5f);
+
+        GameObject innerBorder = new GameObject("InnerTrim", typeof(RectTransform), typeof(Image), typeof(Outline));
+        innerBorder.transform.SetParent(outer.transform, false);
+        RectTransform innerRect = innerBorder.GetComponent<RectTransform>();
+        innerRect.anchorMin = Vector2.zero;
+        innerRect.anchorMax = Vector2.one;
+        innerRect.offsetMin = new Vector2(8f, 8f);
+        innerRect.offsetMax = new Vector2(-8f, -8f);
+
+        Image innerImg = innerBorder.GetComponent<Image>();
+        innerImg.color = useEmeraldTint ? CardColor : InnerCardColor;
+        innerImg.raycastTarget = false;
+
+        Outline softBorder = innerBorder.GetComponent<Outline>();
+        softBorder.effectColor = new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.35f);
+        softBorder.effectDistance = new Vector2(1f, -1f);
+
+        return outer;
+    }
+
+    public static void CreateGoldDivider(Transform parent, string name, Vector2 anchor, Vector2 anchoredPosition, float width)
+    {
+        GameObject div = new GameObject(name, typeof(RectTransform), typeof(Image));
+        div.transform.SetParent(parent, false);
+
+        RectTransform rect = div.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = new Vector2(width, 2f);
+
+        Image img = div.GetComponent<Image>();
+        img.color = new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.72f);
+        img.raycastTarget = false;
+    }
+
+    public static GameObject CreateBadge(Transform parent, string name, string text, Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta)
+    {
+        GameObject badge = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Outline));
+        badge.transform.SetParent(parent, false);
+
+        RectTransform rect = badge.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = sizeDelta;
+
+        Image img = badge.GetComponent<Image>();
+        img.color = BadgeBgColor;
+        img.raycastTarget = false;
+
+        Outline outline = badge.GetComponent<Outline>();
+        outline.effectColor = new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.55f);
+        outline.effectDistance = new Vector2(1.2f, -1.2f);
+
+        TextMeshProUGUI label = CreateTMPText(badge.transform, "BadgeLabel", text, 17f,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, sizeDelta,
+            TitleGold, FontStyles.Bold, wrap: false);
+        label.margin = new Vector4(12f, 2f, 12f, 2f);
+
+        return badge;
+    }
+
+    public static TextMeshProUGUI CreateTMPText(
+        Transform parent,
+        string name,
+        string content,
+        float fontSize,
+        TextAlignmentOptions alignment,
+        Vector2 anchor,
+        Vector2 anchoredPosition,
+        Vector2 sizeDelta,
+        Color color,
+        FontStyles fontStyle = FontStyles.Normal,
+        bool wrap = false)
+    {
+        GameObject textObj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObj.transform.SetParent(parent, false);
+
+        RectTransform rect = textObj.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = sizeDelta;
+
+        TextMeshProUGUI tmp = textObj.GetComponent<TextMeshProUGUI>();
+        TMP_FontAsset font = LoadMenuFont();
+        if (font != null)
+        {
+            tmp.font = font;
+        }
+
+        tmp.text = content;
+        tmp.fontSize = fontSize;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMax = fontSize;
+        tmp.fontSizeMin = fontSize * 0.72f;
+        tmp.fontStyle = fontStyle;
+        tmp.alignment = alignment;
+        tmp.color = color;
+        tmp.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+        // Fixed labels already shrink to fit. Truncate avoids requiring an ellipsis glyph in the player atlas.
+        tmp.overflowMode = wrap ? TextOverflowModes.Overflow : TextOverflowModes.Truncate;
+        tmp.outlineWidth = 0.08f;
+        tmp.outlineColor = TextOutlineColor;
+        tmp.raycastTarget = false;
+
+        return tmp;
+    }
+
+    public static Button CreateStyledButton(
+        Transform parent,
+        string name,
+        string label,
+        float fontSize,
+        Vector2 anchor,
+        Vector2 anchoredPosition,
+        Vector2 sizeDelta,
+        ButtonVariant variant)
+    {
+        GameObject buttonObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
+        buttonObj.transform.SetParent(parent, false);
+
+        RectTransform rect = buttonObj.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = sizeDelta;
+
+        GetVariantColors(variant, out Color normal, out Color hover, out Color pressed);
+
+        Image image = buttonObj.GetComponent<Image>();
+        image.color = Color.white;
+        image.raycastTarget = true;
+
+        Outline outline = buttonObj.GetComponent<Outline>();
+        outline.effectColor = variant == ButtonVariant.Primary
+            ? TitleGold
+            : new Color(GoldAccent.r, GoldAccent.g, GoldAccent.b, 0.65f);
+        outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+        Button button = buttonObj.GetComponent<Button>();
+        button.targetGraphic = image;
+        ColorBlock cb = button.colors;
+        cb.normalColor = normal;
+        cb.highlightedColor = hover;
+        cb.pressedColor = pressed;
+        cb.selectedColor = hover;
+        cb.disabledColor = new Color(normal.r * 0.5f, normal.g * 0.5f, normal.b * 0.5f, 0.6f);
+        cb.colorMultiplier = 1f;
+        cb.fadeDuration = 0.08f;
+        button.colors = cb;
+
+        TextMeshProUGUI text = CreateTMPText(buttonObj.transform, "Label", label, fontSize,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, sizeDelta,
+            CreamText, FontStyles.Bold, wrap: false);
+        RectTransform textRect = text.rectTransform;
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(14f, 4f);
+        textRect.offsetMax = new Vector2(-14f, -4f);
+
+        return button;
+    }
+
+    private static void GetVariantColors(ButtonVariant variant, out Color normal, out Color hover, out Color pressed)
+    {
+        switch (variant)
+        {
+            case ButtonVariant.Primary:
+                normal = PrimaryBtnBase;
+                hover = PrimaryBtnHover;
+                pressed = PrimaryBtnPress;
+                break;
+            case ButtonVariant.Danger:
+                normal = DangerBtnBase;
+                hover = DangerBtnHover;
+                pressed = DangerBtnPress;
+                break;
+            default:
+                normal = SecondaryBtnBase;
+                hover = SecondaryBtnHover;
+                pressed = SecondaryBtnPress;
+                break;
+        }
+    }
+
+    private static Color HexColor(string hex, float alpha)
+    {
+        if (ColorUtility.TryParseHtmlString(hex, out Color color))
+        {
+            color.a = alpha;
+            return color;
+        }
+        return new Color(0.1f, 0.16f, 0.14f, alpha);
+    }
+}

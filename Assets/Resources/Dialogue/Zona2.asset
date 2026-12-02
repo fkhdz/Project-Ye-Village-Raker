@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0712783604a0ed749a6aeae601836448, type: 3}
+  m_Name: Zona2
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSequence
+  sequenceId: Zona2
+  lines:
+  - speaker: 1
+    text: Selamat datang di Zona 2!
+  - speaker: 0
+    text: Hufft... jujur ini cukup melelahkan, tapi tak apa.
+  - speaker: 1
+    text: Hahaha, itulah mengapa banyak orang mengatakan merusak lebih mudah daripada
+      memperbaiki.
+  - speaker: 0
+    text: Baiklah, itu kata-kata yang cukup bagus untukku saat ini.
+  - speaker: 1
+    text: HAHAHA!
+  - speaker: 0
+    text: Jadi di sini ada sampah apa saja? Apakah ada yang berbeda dari sebelumnya?
+  - speaker: 1
+    text: Di Zona 2 ini akan ada sampah B3. Jika kamu belum membeli sarung tangan,
+      kamu akan terkena efek racun dan gerakanmu melambat.
+  - speaker: 1
+    text: Tapi sebelumnya, apakah kamu tahu apa itu sampah B3?
+  - speaker: 0
+    text: Waduh, aku belum banyak tahu soal sampah B3.
+  - speaker: 1
+    text: Sampah B3 adalah Bahan Berbahaya dan Beracun. Istilah itu merujuk pada
+      zat, energi, atau komponen lain yang dapat mencemari lingkungan serta membahayakan
+      kesehatan makhluk hidup.
+  - speaker: 0
+    text: J-jadi a-aku harus berhati-hati, dong?
+  - speaker: 1
+    text: Ya, benar sekali.
+  - speaker: 1
+    text: Contoh sampah B3 antara lain baterai bekas, aki, oli bekas, sisa bahan
+      kimia, dan lainnya.
+  - speaker: 0
+    text: O-okay.
+  - speaker: 1
+    text: Baguslah jika kamu cepat paham.
+  - speaker: 1
+    text: Silakan, kamu bisa mulai melakukan pekerjaanmu sekarang.

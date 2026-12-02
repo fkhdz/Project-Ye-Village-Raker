@@ -4,7 +4,7 @@
 > **Genre:** Third-person 3D trash sorting / edukasi lingkungan
 > **Engine:** Unity 6 (6000.3.27f1) + Universal Render Pipeline (URP)
 > **Bahasa:** C#
-> **Status:** 10/10 fase selesai dan dikonfirmasi (18 Nov 2026)
+> **Status:** Integrasi tiga zona (19A–C), UI, Play Mode QA dan build Windows Fase 20. Contoh kode Fase 1–10 di bawah merupakan riwayat implementasi.
 > **Repo:** https://github.com/fkhdz/Project-Ye-Village-Raker
 
 Dokumen ini menjelaskan **seluruh implementasi teknis per fase**: tujuan, file yang dibuat, GameObject/komponen yang dipasang, variabel penting, potongan kode aktual, alur kerja, dan integrasi antar-sistem.
@@ -39,7 +39,11 @@ Dokumen ini menjelaskan **seluruh implementasi teknis per fase**: tujuan, file y
 | Scene | Build Index | Isi |
 |---|---|---|
 | `Assets/Scenes/MainMenu.unity` | 0 | Main Camera, `Canvas_MainMenu` + `MainMenu`, EventSystem |
-| `Assets/Scenes/SampleScene.unity` | 1 | Gameplay: Kades, kamera, tong, spawner, Tetua, HUD, AudioManager, VFXManager |
+| `Assets/Scenes/Level1_Zona1_Pinggiran.unity` | 1 | Opening, tutorial, TPS, gerbang 150 poin |
+| `Assets/Scenes/Level2_Zona2_Pinggiran.unity` | 2 | Sungai SDG 6, B3, 32 titik spawn, gerbang utara 300 poin |
+| `Assets/Scenes/Level3_Zona3_BalaiDesa.unity` | 3 | Alun-alun, Hybrid 12 statis + 22 dinamis, renovasi 1500 poin |
+
+`ZoneGate` dan `ZoneExitMarker` menyimpan `GameSession` sebelum memuat scene. `StoryProgress` mencegah pengulangan intro. Toko, tutorial dan kemenangan memakai TMP Alegreya melalui `VillageMenuStyle`; audio bertahan dari menu sampai kemenangan. Matriks pengujian dan kontrol demo: [panduan progres](PROGRESS_DAN_INSTRUKSI.md#4-fase-1920-versi-tiga-zona).
 
 ### 1.2 Pola Desain yang Dipakai
 
@@ -1593,7 +1597,7 @@ Semua builder **idempotent**: aman dijalankan berulang, hanya membuat yang belum
 
 ### 15.3 Build
 1. `File > Build Settings`.
-2. Pastikan urutan: **MainMenu (0)**, **SampleScene (1)**.
+2. Pastikan urutan: **MainMenu (0)**, **Level1_Zona1_Pinggiran (1)**, **Level2_Zona2_Pinggiran (2)**, **Level3_Zona3_BalaiDesa (3)**. Menu `YeVillage/20 - Build Windows x64` memvalidasi urutan dan menulis `Builds/Windows/YeVillageRaker.exe`.
 3. Pilih platform **Windows** (atau sesuai kebutuhan).
 4. **Build**.
 
